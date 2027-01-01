@@ -1,0 +1,20 @@
+/* Radiantes e Artefatos, e Emblemas */
+.degrau.alto{overflow:clip;scroll-margin-top:84px}.degrau.alto>h2{place-items:start center}
+.lados-esp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px 22px;align-content:start!important}.sozinho .lados-esp{grid-template-columns:minmax(0,1fr)}
+.lados-esp h3{margin:0 0 6px;padding-bottom:6px;font-size:16px;border-bottom:3px solid var(--t)}
+.sozinho [data-grupo]{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 18px;align-content:start}.sozinho [data-grupo]>h3,.sozinho [data-grupo]>.nota{grid-column:1/-1}.lados-esp>[hidden]{display:none!important}
+.peca-esp{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 8px;text-align:left;font-size:15px;line-height:1.2;border-radius:0 9px;corner-shape:bevel}.peca-esp[hidden],.emb-esp[hidden]{display:none}
+.peca-esp>.ico{--ico:44px}.peca-esp .rostos{margin:0;align-items:center}.peca-esp .rostos img{width:34px;height:34px;flex:none}.peca-esp small{min-width:24px}
+.peca-esp:hover{background:color-mix(in srgb,var(--t) 22%,transparent)}.peca-esp[aria-pressed=true]{background:var(--t);color:#0b0920;font-weight:600}
+.usa-esp{display:flex;gap:11px;margin:12px 0}.usa-esp img{width:44px;height:44px;border:2px solid var(--c);border-radius:0 7px;corner-shape:bevel;display:block}.usa-esp p{margin:3px 0;font-size:14.5px}
+.explica:has(.usa-esp){max-height:calc(100vh - 110px);overflow-y:auto}
+.cartoes-esp{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-content:start!important;align-items:start}
+.emb-esp{scroll-margin-top:90px}.emb-esp .topo2{display:flex;gap:12px;align-items:center}.emb-esp .topo2 .ico{--ico:52px}.emb-esp h3{margin:0;flex:1;font-size:19px}.emb-esp h4{margin:16px 0 7px;font-size:14px;color:var(--suave)}.emb-esp .topo2 .selo{font-size:17px}
+.receita-esp{display:flex;align-items:center;gap:10px;margin-top:13px;padding:9px 11px;background:var(--casa);border-radius:0 9px;corner-shape:bevel}.receita-esp span{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.15;min-width:0}.receita-esp .ico{--ico:36px}
+.naocria-esp{margin:13px 0 0!important;padding:9px 11px;background:#ffb52e;color:#1d1200;border-radius:0 9px;corner-shape:bevel}
+.faces-esp{display:flex;flex-wrap:wrap;gap:8px 12px}.faces-esp a{display:flex;align-items:center;gap:7px;font-size:14px;text-decoration:none}.faces-esp img{width:34px;height:34px;border:2px solid var(--c);border-radius:0 6px;corner-shape:bevel}
+.emb-esp ul{list-style:none;margin:0;padding:0}.emb-esp li{margin:6px 0;line-height:1.3}.emb-esp li small{display:block;color:var(--suave)}.emb-esp summary{cursor:pointer;padding:6px 0;font-weight:600}
+.augs-esp{display:flex;flex-wrap:wrap;gap:8px}.aug-esp{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;text-decoration:none}.aug-esp:hover span{text-decoration:underline}.aug-esp img{width:30px;height:30px;object-fit:contain}.claro .augs-esp{margin:10px 0 26px;gap:12px 20px}
+@media(max-width:900px){.abas-esp{flex-wrap:wrap;overflow:visible}.degrau.alto{scroll-margin-top:10px}.cartoes-esp{grid-template-columns:minmax(0,1fr)}.sozinho [data-grupo]{grid-template-columns:minmax(0,1fr)}.peca-esp{grid-template-columns:38px minmax(0,1fr) auto;gap:9px;padding:6px 2px}.peca-esp>.ico{--ico:38px}.peca-esp .rostos img{width:28px;height:28px}.explica:has(.usa-esp){max-height:440px}}
+/* menu com mais páginas */
+@media(min-width:901px) and (max-width:1750px){#nav{gap:0}#nav a{padding:10px clamp(5px,.62vw,11px);font-size:clamp(13px,.95vw,15px)}.topo{column-gap:16px}}

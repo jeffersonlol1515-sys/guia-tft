@@ -1,6 +1,6 @@
 {
 const { T, el, cor, porNome, tabuleiro, traits, itens, icone, dica, componentes, arte, icTrait, splash, loja, retrato, selo, especiais, aprimoramentos, niveis, plano, item, nomeItem, nomeTrait, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
-const PAG = { comps: 'Comps', tiers: 'Tiers', aprimoramentos: 'Aprimoramentos', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', ideia: 'Próxima versão', baixar: 'Baixar' };
+const PAG = { comps: 'Comps', tiers: 'Tiers', aprimoramentos: 'Aprimoramentos', campeoes: 'Campeões', itens: 'Itens & Emblemas', traits: 'Traits', montador: 'Planejador', ideia: 'Próxima versão', baixar: 'Baixar' };
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ''), slug = s => limpo(s).replace(/ +/g, '-');
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const band = (...f) => el('section', { class: 'band' }, f), claro = (...f) => el('section', { class: 'band claro' }, f);
@@ -80,7 +80,7 @@ function comps(id) {
     band(el('h2', {}, 'O que cada componente vira nesta comp'), vazio('Em branco, item principal. Apagado, alternativa.'), componentes(c)),
     claro(el('h3', {}, 'Outras comps'), el('nav', { class: 'vizinhas' }, T.comps.filter(x => x === c || !x.condicao === !c.condicao).map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, x.nome))), el('p', { class: 'nota' }, 'Fontes: ', ...c.fontes.flatMap((f, i) => [i ? ', ' : '', el('a', { href: f, target: '_blank', rel: 'noopener' }, new URL(f).hostname)])))];
 }
-const tiersPag = PaginaTiers({ band, claro, mapa, limpo, dia: d => dia(d) }), tiers = a => tiersPag.pagina(a), aprimoramentosPag = a => tiersPag.aprimoramentos(a), fonteTier = () => T.tiers ? tiersPag.fonte() : null;
+const tiersPag = PaginaTiers({ band, claro, mapa, limpo, dia: d => dia(d) }), tiers = a => tiersPag.pagina(a), aprimoramentosPag = a => tiersPag.aprimoramentos(a), especiaisPag = PaginaEspeciais({ band, claro, limpo, slug, rosto, fonte: tiersPag.fonte }), fonteTier = () => T.tiers ? tiersPag.fonte() : null;
 function campeoes(id) {
   const c = T.campeoes.find(x => slug(x.nome) === id);
   if (c) {
@@ -93,13 +93,14 @@ function campeoes(id) {
   return [band(el('h1', { style: 'margin-bottom:22px' }, `${T.campeoes.length} campeões do Set ${T.set}`), ...filtravel([q, cu, t], el('div', { class: 'gente' }), () => T.campeoes.filter(x => limpo(x.nome).includes(limpo(q.value)) && (!cu.value || x.custo == cu.value) && (!t.value || x.traits.includes(t.value))), pessoa, 'Nenhum campeão encontrado. Tente outro nome ou limpe os filtros.'))];
 }
 function pagItens(id) {
+  if (especiaisPag.ABAS[id]) return especiaisPag.pagina(id);
   const C = T.componentes.slice(0, 8), det = el('div', { class: 'ficha detalhe' }), acha = (a, b) => T.itens.find(i => (i.receita[0] === a && i.receita[1] === b) || (i.receita[0] === b && i.receita[1] === a));
   const ver = (i, b) => { document.querySelectorAll('.receitas [aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', false)); b?.setAttribute('aria-pressed', true);
     const quem = T.comps.flatMap(c => Object.keys(c.itens).filter(n => c.itens[n].includes(i.nome) || c.alternativas[n]?.includes(i.nome)).map(n => [n, c]));
     det.replaceChildren(el('div', { class: 'topo2' }, icone(i.nome), el('div', {}, el('h2', { style: 'margin:0' }, nomeItem(i.nome)), el('div', { class: 'partes' }, i.receita.map(icone)))), el('p', {}, i.efeito + '.'), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), el('h3', {}, 'Quem usa nas comps'), quem.length ? el('div', {}, quem.map(([n, c]) => el('p', { style: 'margin:4px 0' }, el('a', { href: '#comps-' + c.id }, `${n} em ${c.nome}`)))) : vazio('Nenhuma comp do guia usa este item.')); };
   const tab = el('table', { class: 'receitas' }, el('tr', {}, el('th'), C.map(c => el('th', { scope: 'col' }, icone(c)))), C.map(a => el('tr', {}, el('th', { scope: 'row' }, icone(a)), C.map(b => { const i = acha(a, b); return el('td', {}, el('button', { 'aria-label': nomeItem(i.nome), onclick: e => ver(i, e.currentTarget) }, icone(i.nome))); }))));
   ver(T.itens.find(i => slug(i.nome) === id) || T.itens.find(i => i.nome === 'Infinity Edge'));
-  return [band(el('h1', {}, 'O que cada componente vira'), el('p', { class: 'nota', style: 'margin-bottom:20px' }, 'Cruze uma linha com uma coluna. Clique no item para ver o efeito e quem usa.'), el('div', { class: 'dupla' }, el('div', { class: 'rola' }, tab), det)),
+  return [band(el('h1', {}, 'Itens & Emblemas'), especiaisPag.abas(''), el('h2', {}, 'O que cada componente vira'), el('p', { class: 'nota', style: 'margin-bottom:20px' }, 'Cruze uma linha com uma coluna. Clique no item para ver o efeito e quem usa.'), el('div', { class: 'dupla' }, el('div', { class: 'rola' }, tab), det)),
     claro(el('h2', {}, 'Itens de tamanho de time'), el('div', { class: 'trio' }, T.itens.filter(i => i.receita.every(r => !C.includes(r))).map(i => el('div', { class: 'ficha' }, item(i.nome), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), i.efeito))))];
 }
 const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map((t, k) => el('div', { class: 'ficha', id: 't-' + slug(t), style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
