@@ -213,7 +213,7 @@ function baixar() {
       el('div', { class: 'botoes' }, G.download ? el('a', { class: 'marcar', href: G.download }, 'Baixar para Windows') : el('button', { class: 'marcar', disabled: '' }, 'Download ainda não aberto')),
       G.download ? null : vazio('O download abre depois que a Riot analisar o app.'), G.sha256 ? el('p', { class: 'nota sha' }, 'SHA-256 do arquivo: ' + G.sha256) : null),
     claro(el('div', { class: 'tresp' }, lista('Como instalar', ['Abra o instalador e siga os passos.', 'O Guia TFT entra na Área de Trabalho, no menu Iniciar e na lista de programas do Windows, de onde você desinstala quando quiser.', 'O Windows pode avisar que não conhece o app, porque ele ainda não tem assinatura digital.', 'No TFT, use o modo Janela sem bordas.']),
-      el('div', { class: 'ficha' }, el('h3', {}, 'Como ele se atualiza'), el('p', {}, 'Comps, itens e ícones novos chegam sozinhos. O app confere ao abrir e a cada 6 horas, sem reinstalar.'), el('p', {}, 'Quando sai uma versão nova do próprio app, aparece um botão para baixar.')),
+      el('div', { class: 'ficha' }, el('h3', {}, 'Como ele se atualiza'), el('p', {}, 'Comps, itens, correções e telas novas chegam sozinhos. O app confere ao abrir e a cada 6 horas, sem reinstalar.'), el('p', {}, 'Só uma mudança grande no programa pede um instalador novo, e aí aparece um botão para baixar.')),
       el('div', { class: 'ficha' }, el('h3', {}, 'O que ele não faz'), el('p', {}, 'Não lê a memória do jogo, não joga por você e não rastreia adversários.')))),
     band(el('h2', {}, 'Atualizações do guia'), el('p', { class: 'nota' }, `Dados do patch ${T.patch}, de ${dia(T.atualizado)}.`), el('ul', { class: 'novas' }, T.novidades.map(n => el('li', {}, el('b', {}, `${dia(n.data)}, patch ${n.patch}`), el('span', {}, n.texto)))))];
 }
@@ -235,7 +235,7 @@ const termos = () => [...texto('Termos de uso',
 const privacidade = () => [...texto('Privacidade',
   ['', 'O Guia TFT não pede cadastro, não pede sua conta da Riot e não tem anúncios nem ferramentas de análise de visitas.'],
   ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. No app, também as comps salvas e o diário que você escreve. Nada disso é enviado para nós.'],
-  ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados novos no nosso site ao abrir e a cada 6 horas.'],
+  ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados e telas novos no nosso site ao abrir e a cada 6 horas.'],
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
 const PAGINAS = { inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, baixar, about, termos, privacidade, ideia: () => paginaIdeia({ el, band, claro }, f => { sair = f; }) };
 extra = window.AppGuia?.({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, retrato, rosto, pintura, artes, luzes, palco3d, cartaz, vazio, dia, opcoes, desenhar: () => desenhar() });

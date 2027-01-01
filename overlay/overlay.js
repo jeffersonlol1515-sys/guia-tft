@@ -36,7 +36,7 @@ const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, 
 // O essencial da comp em uma tela. É fixo por comp: não muda com a partida.
 function essencial(c) {
   const ordem = k => 'SABCD'.indexOf(Nucleo.letraAug.get(k) || 'D'), augs = Object.values(c.aprimoramentos || {}).flat().sort((a, b) => ordem(a) - ordem(b)).slice(0, 7), esp = Object.entries(c.especiais || {}).filter(([, g]) => g.artefatos?.length).sort(([a], [b]) => (b === c.carregador) - (a === c.carregador)).slice(0, 3);
-  const linha = (q, l) => { const r = retrato(q) || el('span', {}, q); r.style.setProperty('--c', cor(q)); r.title = q; return el('div', { class: 'par' }, r, el('span', {}, l.slice(0, 4).map(Nucleo.comSelo))); };
+  const linha = (q, l) => { const r = retrato(q) || el('span', {}, q); r.style.setProperty('--c', cor(q)); r.title = q; return el('div', { class: 'quemusa' }, r, el('span', {}, l.slice(0, 4).map(Nucleo.comSelo))); };
   return [...(augs.length ? [el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, augs.map(k => el('span', { class: 'comselo', title: `${Nucleo.nomeAug(k)}: ${textoAug(k)}` }, el('img', { src: Nucleo.iconeAug(k), alt: Nucleo.nomeAug(k) }), selo(Nucleo.letraAug.get(k)))))] : []),
     ...(esp.length ? [el('h3', {}, 'Artefatos'), ...esp.map(([q, g]) => linha(q, g.artefatos))] : []), ...(c.emblemas?.length ? [el('h3', {}, 'Emblemas'), el('div', { class: 'augs1' }, c.emblemas.slice(0, 6).map(e => Nucleo.comSelo(e.nome)))] : [])];
 }
