@@ -20,3 +20,7 @@
 @media(min-width:901px) and (max-width:1750px){#nav{gap:0}#nav a{padding:10px clamp(5px,.62vw,11px);font-size:clamp(13px,.95vw,15px)}.topo{column-gap:16px}}
 .atalhos-esp{margin:18px 0 22px}.atalhos-esp [aria-current]{background:var(--ink);color:var(--bg)}[id^=sec-]{scroll-margin-top:86px}
 @media(max-width:900px){[id^=sec-]{scroll-margin-top:12px}.atalhos-esp .tab{padding:6px 10px;font-size:14px}}
+.receitas .ico{--ico:clamp(28px,3.9vw,52px)}.receitas button .ico{display:block}
+.forma-esp{display:grid;gap:3px;margin-top:14px}.forma-esp button{display:flex;align-items:center;gap:10px;padding:5px;text-align:left;border-radius:0 9px;corner-shape:bevel;line-height:1.2}.forma-esp button:hover{background:var(--casa)}.forma-esp .ico{--ico:38px}.forma-esp b{font-weight:600;display:block}.forma-esp small{color:var(--suave)}
+@media(max-width:900px){body:not(.app) .receitas{border-spacing:3px}body:not(.app) .receitas .ico{--ico:min(calc((100vw - 70px)/11),46px)}}
+@container(max-width:980px){.app .receitas .ico{--ico:29px}.app .receitas{border-spacing:3px}}
