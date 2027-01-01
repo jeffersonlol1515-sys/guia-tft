@@ -9,22 +9,28 @@ const usa = n => T.comps.filter(c => c.fases.final.some(u => u.nome === n));
 const vazio = t => el('p', { class: 'nota' }, t);
 const artes = (c, g = '') => `url("arte/${c.id}${g}.webp")${arte(c.carregador) ? ',' + splash(c) : ''}`;
 const fortes = c => Nucleo.calcularTraits(c.fases.final.map(u => u.nome)).filter(t => t.ativo && T.traits[t.nome]).slice(0, 3);
-const cartaz = c => el('a', { class: 'cartaz', href: '#comps-' + c.id, style: `--s:${artes(c, '-p')};--c:${cor(c.carregador)}` }, el('b', {}, c.nome), el('small', {}, c.estilo), el('div', { class: 'forca' }, fortes(c).map(t => el('span', {}, icTrait(t.nome), `${t.total} ${nomeTrait(t.nome)}`))), el('div', { class: 'rostos' }, c.fases.final.map(u => rosto(u.nome))));
+const cartaz = c => el('a', { class: 'cartaz', href: '#comps-' + c.id, style: `--s:${artes(c, '-p')};--c:${cor(c.carregador)};${luzes(c.id)}` }, el('b', {}, c.nome), el('small', {}, c.estilo), el('div', { class: 'forca' }, fortes(c).map(t => el('span', {}, icTrait(t.nome), `${t.total} ${nomeTrait(t.nome)}`))), el('div', { class: 'rostos' }, c.fases.final.map(u => rosto(u.nome))));
 const pessoa = c => el('a', { class: 'pessoa', href: '#campeoes-' + slug(c.nome), style: '--c:' + cor(c.nome) }, el('img', { src: arte(c.nome), alt: '', loading: 'lazy' }), el('i', {}, c.custo), el('div', {}, el('b', {}, c.nome), c.traits.map(t => el('small', {}, icTrait(t), nomeTrait(t)))));
 const opcoes = (id, nome, l) => el('select', { id, 'aria-label': nome }, l.map(([v, n]) => el('option', { value: v }, n)));
 const todasTraits = [...new Set(T.campeoes.flatMap(c => c.traits))].sort((a, b) => nomeTrait(a).localeCompare(nomeTrait(b)));
+// Três luzes por comp e por página. O CSS tira delas todas as cores do site.
+const LUZ = { 'qiyana-evelynn': '#7a35ff #00c8ff #ff35ae', 'jax-seraphine': '#4a38ff #c238ff #2fa4ff', 'draven-kaisa': '#f0304f #6a35ff #ffab2e', 'kayle-jazz': '#f23d2a #ff2f86 #3f6bff', 'vayne-graves': '#8440ff #35cfff #e052ff', 'aurora-locke': '#008fd0 #ff62bd #19d3c5',
+  'ahri-jazz': '#7434ff #ff45c8 #3a8dff', 'mordekaiser-pentakill': '#e82a30 #ff7a1c #2f86ff', 'ashe-lulu': '#f0702a #00b2dc #ff456e', 'jinx-jazz': '#00a99c #a443ff #b6e83a', 'vladimir-classical': '#d41c68 #8a2be2 #ff5a36', 'slayers': '#f03a1c #ffae1e #d81f5a',
+  comps: '#6f35ff #ff3fa4 #ff8a2b', campeoes: '#2450ff #00c2e0 #b23cff', itens: '#c8401a #ffb01f #e0267a', traits: '#0a8f8a #5b3cff #2fd06a', montador: '#4038f0 #00c4e8 #e63cc0', simulacao: '#8a34e8 #ff7038 #2f8cff', baixar: '#1466ff #19d3b0 #8a3cff' };
+const luzes = k => { const [a, b, d] = (LUZ[k] || LUZ.comps).split(' '); return `--a:${a};--b:${b};--d:${d}`; }, ilumina = k => { document.body.style.cssText = luzes(k); };
 let fase = 'final', sair = null;
 $('legal').textContent = AVISO;
 $('links').append(...[['about', 'About (English)'], ['termos', 'Termos de uso'], ['privacidade', 'Privacidade']].map(([k, n]) => el('a', { href: '#' + k }, n)));
 if (window.GUIA_APP?.publico) delete PAG.ideia;
 
+const chips = (nome, l) => { const g = el('div', { class: 'chips', role: 'group', 'aria-label': nome }, l.map(([v, n], i) => el('button', { class: 'tab', 'aria-pressed': !i, onclick: e => { g.value = v; g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); g.dispatchEvent(new Event('input')); } }, n))); g.value = ''; return g; };
 function filtravel(filtros, grade, lista, desenha, nada) {
   const upd = () => { const r = lista(); grade.replaceChildren(...(r.length ? r.map(desenha) : [vazio(nada)])); };
   filtros.forEach(f => f.addEventListener('input', upd)); upd();
   return [el('div', { class: 'filtros' }, filtros), grade];
 }
 function galeria() {
-  const q = el('input', { id: 'qcomp', type: 'search', placeholder: 'Comp ou campeão', 'aria-label': 'Comp ou campeão' }), e = opcoes('estilo', 'Estilo', [['', 'Todo estilo'], ['Reroll', 'Reroll'], ['Nível 8', 'Nível 8 e 9']]);
+  const q = el('input', { id: 'qcomp', type: 'search', placeholder: 'Comp ou campeão', 'aria-label': 'Comp ou campeão' }), e = chips('Estilo', [['', 'Todas'], ['Reroll', 'Reroll'], ['Nível 8', 'Nível 8 e 9']]);
   const usadas = todasTraits.filter(t => T.comps.some(c => c.fases.final.some(u => porNome.get(u.nome).traits.includes(t)))), t = opcoes('tcomp', 'Trait', [['', 'Toda trait'], ...usadas.map(x => [x, nomeTrait(x)])]);
   return filtravel([q, e, t], el('div', { class: 'cartazes' }), () => T.comps.filter(c => c.estilo.startsWith(e.value) && limpo(c.nome + ' ' + c.fases.final.map(u => u.nome).join(' ')).includes(limpo(q.value)) && (!t.value || c.fases.final.some(u => porNome.get(u.nome).traits.includes(t.value)))), cartaz, 'Nenhuma comp encontrada. Tente outro nome ou limpe os filtros.');
 }
@@ -36,7 +42,7 @@ function palco3d() {
   const fila = el('div', { class: 'setlist', role: 'group', 'aria-label': 'Comp no palco' }, T.comps.map((c, i) => el('button', { title: c.nome, 'aria-label': c.nome, style: '--c:' + cor(c.carregador), onclick: () => { clearInterval(tempo); mostra(i); } }, retrato(c.carregador))));
   let k = 0, tempo = 0;
   function mostra(i) {
-    k = i; const c = T.comps[i]; fundo.style.backgroundImage = artes(c);
+    k = i; const c = T.comps[i]; fundo.style.backgroundImage = artes(c); ilumina(c.id);
     chao.querySelectorAll('.pe').forEach(x => x.remove());
     c.fases.final.forEach((u, j) => chao.append(el('div', { class: 'pe' + (u.nome === c.carregador ? ' astro' : ''), style: `${pos(u.linha, u.coluna)};--c:${cor(u.nome)};--i:${j}` }, el('i', { class: 'hex' }), el('span', {}, retrato(u.nome)))));
     nome.href = '#comps-' + c.id; nome.replaceChildren(el('b', {}, c.nome), el('small', {}, c.estilo), el('em', {}, 'Abrir comp'));
@@ -52,7 +58,7 @@ function inicio() {
   const p = palco3d();
   return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
     band(el('h2', {}, 'Escolha uma comp'), ...galeria()),
-    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: '--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#simulacao', style: '--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do jogo. Veja funcionando em uma partida de exemplo. O download abre depois da análise da Riot.'))))];
+    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: luzes('qiyana-evelynn') + ';--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#simulacao', style: luzes('jax-seraphine') + ';--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do jogo. Veja funcionando em uma partida de exemplo. O download abre depois da análise da Riot.'))))];
 }
 
 function comps(id) {
@@ -89,8 +95,8 @@ function pagItens() {
   return [band(el('h1', {}, 'O que cada componente vira'), el('p', { class: 'nota', style: 'margin-bottom:20px' }, 'Cruze uma linha com uma coluna. Clique no item para ver o efeito e quem usa.'), el('div', { class: 'dupla' }, el('div', { class: 'rola' }, tab), det)),
     claro(el('h2', {}, 'Itens de tamanho de time'), el('div', { class: 'trio' }, T.itens.filter(i => i.receita.every(r => !C.includes(r))).map(i => el('div', { class: 'ficha' }, item(i.nome), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), i.efeito))))];
 }
-const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map(t => el('div', { class: 'ficha' }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
-  claro(el('h2', {}, 'Traits de um campeão só'), el('div', { class: 'tr' }, todasTraits.filter(t => !T.traits[t]).map(t => el('div', { class: 'ficha' }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome))))))))];
+const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map((t, k) => el('div', { class: 'ficha', style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
+  claro(el('h2', {}, 'Traits de um campeão só'), el('div', { class: 'tr' }, todasTraits.filter(t => !T.traits[t]).map((t, k) => el('div', { class: 'ficha', style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome))))))))];
 
 // planejador
 const itemOk = new Map(T.itens.map(i => [i.nome, i])), LUVAS = "Thief's Gloves", junto = s => limpo(s).replace(/ /g, '');
@@ -227,7 +233,7 @@ const privacidade = () => [...texto('Privacidade',
 const ideia = () => paginaIdeia({ el, band, claro }, f => { sair = f; });
 function desenhar() {
   const [p, ...r] = location.hash.slice(1).split('-'), pag = PAG[p] || ['about', 'termos', 'privacidade'].includes(p) ? p : 'inicio', foc = document.activeElement?.id;
-  sair?.(); sair = null;
+  sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
   $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
   $('pagina').replaceChildren(...{ inicio, comps, campeoes, itens: pagItens, traits: pagTraits, montador, simulacao, ideia, baixar, about, termos, privacidade }[pag](r.join('-')));
   document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
