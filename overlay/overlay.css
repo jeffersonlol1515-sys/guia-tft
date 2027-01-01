@@ -46,13 +46,6 @@ body.travado::before{animation:none;background:var(--coral)}
 #mini .carta,#mini .ideais{-webkit-app-region:no-drag}
 #mini .rosto{width:40px;height:40px;border-radius:9px;border:2px solid var(--c);flex:none}
 #mini .nome{flex:1;font:700 15px/1.1 "Arial Narrow","Segoe UI",sans-serif;overflow:hidden}
-[data-modo=faixa] #mini .nome{flex:none;width:88px;font-size:13.5px;padding-left:4px}[data-modo=faixa] #mini .nome small{display:block;margin-top:5px;font:600 11px "Segoe UI",sans-serif;color:var(--suave)}
-.fila-comp{flex:1;display:grid;grid-template-columns:repeat(var(--com),minmax(0,1.5fr)) minmax(0,var(--resto));gap:6px;height:106px}
-.fila-comp .carta{display:flex;flex-direction:column;height:100%}.fila-comp .foto{flex:1;min-height:0}.fila-comp .foto img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 25%}.fila-comp .carta b{flex:none}
-.leva{display:grid;grid-template-rows:minmax(0,1fr) 27px;gap:3px;min-height:0}.leva>.carta{min-height:0}
-.ideais{display:flex;justify-content:center;gap:2px}.ideais .ico{--ico:auto;flex:0 1 27px;width:27px;min-width:0;height:auto;aspect-ratio:1;align-self:center;border-radius:4px;box-shadow:0 0 0 1px #04181b}
-.chefe .carta{box-shadow:0 0 0 1px #ffc53d,0 0 12px #ffc53d88}
-.apoio{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;border-left:1px solid var(--linha);padding-left:6px;min-height:0}.apoio .carta b{font-size:9px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #nova{width:auto;padding:0 10px;font-size:13px;font-weight:700;background:var(--coral);color:#240804}#nova[hidden]{display:none}
@@ -62,16 +55,26 @@ body.travado::before{animation:none;background:var(--coral)}
 .faixa-tier{margin:14px 0 0;font-size:16px;color:var(--suave)}.condicao{background:var(--casa);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.35}.condicao b{display:block;font-size:14px}
 #variacao{width:100%;background:var(--casa);border:0;border-radius:7px;padding:8px 10px;margin-bottom:8px}#variacao option{background:var(--painel)}
 
-.apoio .carta.longo b{font-size:7.6px;letter-spacing:-.04em}[data-modo=faixa] #mini .nome.longo{font-size:10.8px}
 
 /* botões com nome */
 header{display:block;padding:6px 8px 7px}.l1{display:flex;align-items:center;gap:3px;padding-left:4px}.nomes{display:flex;gap:5px}header .nomes{margin-top:5px}
 header .nomes button,#esconder,.nomes .solta{-webkit-app-region:no-drag;width:auto;height:28px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 9px;font-size:12.5px;font-weight:600;line-height:1;border-radius:7px;background:var(--painel)}header .nomes button{flex:1}header .nomes span{flex:none;color:inherit;font-size:inherit;overflow:visible}
 #esconder{background:var(--casa)}header .nomes button:hover,.nomes .solta:hover{background:var(--casa)}#esconder:hover{background:var(--coral);color:#240804}
 .ic.es{width:14px;height:8px;border-width:0 0 2px;border-radius:0 0 50% 50%}.ic.gu{width:13px;height:13px;border-radius:3px;border-left-width:5px}
-#mini .nomes .solta{font-size:11px;height:24px;padding:0 7px;gap:5px;flex:none}[data-modo=faixa] #mini .nomes{flex-direction:column;gap:4px;width:84px}[data-modo=faixa] #mini .nomes .solta{justify-content:flex-start;height:31px}
+#mini .nomes .solta{font-size:11px;height:24px;padding:0 7px;gap:5px;flex:none}
 [data-modo=ampliado] header{display:flex;align-items:center;gap:10px}[data-modo=ampliado] .l1{display:contents}[data-modo=ampliado] header .nomes{margin:0}[data-modo=ampliado] #esconder{order:9}
 
 /* escondido: só o símbolo do app */
 [data-modo=icone]::before,[data-modo=icone]::after{display:none}[data-modo=icone]{padding:0}[data-modo=icone] #mini{padding:0;justify-content:center;-webkit-app-region:no-drag}
 #simbolo{width:52px;height:52px;padding:0;touch-action:none;filter:drop-shadow(0 2px 5px #000c);opacity:.88;transition:opacity .15s,transform .15s}#simbolo svg{display:block;width:100%;pointer-events:none}#simbolo:hover{opacity:1;transform:scale(1.07)}
+
+/* faixa: só o necessário, com os itens embaixo de cada campeão */
+[data-modo=faixa] #mini{padding:0;gap:0;justify-content:center}
+.tira{display:inline-flex;align-items:stretch;gap:6px;padding:4px 5px;height:82px;flex:none}
+.pegador{width:12px;border-radius:4px;background:radial-gradient(circle,var(--suave) 1.3px,transparent 1.6px) center/6px 7px;opacity:.7}
+.leva{width:74px;display:flex;flex-direction:column;gap:3px}.leva .carta{flex:1;min-height:0}.leva .carta img{width:100%;height:100%;aspect-ratio:auto;object-position:50% 22%}
+.leva .carta b{position:absolute;inset:auto 0 0;font-size:11px;line-height:1.25;padding-top:7px;background:linear-gradient(transparent,#04181bee 55%);text-shadow:0 1px 2px #000;text-overflow:ellipsis}
+.ideais{display:flex;justify-content:center;gap:2px;height:23px}.ideais .ico{--ico:23px;border-radius:4px;box-shadow:0 0 0 1px #04181b}
+.chefe .carta{box-shadow:0 0 0 1px #ffc53d,0 0 9px #ffc53d88}
+.apoio{display:grid;grid-template-rows:repeat(2,35px);grid-auto-flow:column;grid-auto-columns:35px;gap:4px;border-left:1px solid var(--linha);padding-left:6px}.apoio .carta{border-width:1.5px}
+#mini .tira .nomes{flex-direction:column;gap:3px;width:78px}#mini .tira .nomes .solta{flex:1;height:auto;justify-content:flex-start}
