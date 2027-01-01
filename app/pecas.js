@@ -6,7 +6,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const radiante = n => 'Radiant ' + n, temRadiante = new Set(GRUPOS.radiantes[1]), PAPEL = { carry: 'Carregador principal', tank: 'Tanque principal', apoio: 'Também leva item' };
   // tenho: peças soltas. postos: itens que já estão em um campeão, cada um ocupando uma das 3 vagas. passado: para desfazer.
   // Fica guardado por 2 horas, para não perder a partida se a janela fechar. O overlay não lê isso.
-  let tenho = [], postos = [], passado = [], aba = 'componentes', fixa = '', aberto = '';
+  let tenho = [], postos = [], passado = [], aba = 'componentes', fixa = '', aberto = '', todos = false;
   try { const g = JSON.parse(localStorage.getItem('partida')); if (g && Date.now() - g.em < 72e5 && Array.isArray(g.tenho) && Array.isArray(g.postos)) { const vale = new Set([...Object.values(GRUPOS).flatMap(x => x[1]), ...receita.keys()]); tenho = g.tenho.filter(n => vale.has(n)); postos = g.postos.filter(p => vale.has(p?.n) && Nucleo.porNome.has(p.q)); } } catch {}
   const LADRAO = "Thief's Gloves", dele = q => postos.filter(p => p.q === q), ocupa = q => dele(q).reduce((t, p) => t + (p.n === LADRAO ? 3 : 1), 0), cabeEm = (q, n) => ocupa(q) + (n === LADRAO ? 3 : 1) <= 3;
   const base1 = n => n.startsWith('Radiant ') ? n.slice(8) : n, daPara = n => { const s = [...tenho]; return !!receita.get(n)?.length && receita.get(n).every(p => { const i = s.indexOf(p); if (i < 0) return false; s.splice(i, 1); return true; }); };
@@ -78,17 +78,12 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
       m.replaceChildren(...naVaga(q, v.ideais).map(({ n, p }) => p ? feito(n) : icone(n))); m.classList.toggle('comfeito', !!dele(q).length); m.hidden = !m.children.length;
     });
   }
-  // Emblema da comp que só precisa de mais uma peça.
-  function linhasEmblema(c) {
-    if ((c.emblemas || []).some(e => tenho.includes(e.nome) || daPara(e.nome))) return [];
-    return (c.emblemas || []).filter(e => receita.get(e.nome)?.some(p => ['Spatula', 'Frying Pan'].includes(p) && tenho.includes(p))).slice(0, 1).map(e => el('div', { class: 'p-linha v-falta' }, e.quem ? rosto(e.quem) : null, icone(e.nome), el('div', {}, el('b', {}, nomeItem(e.nome)), el('small', {}, `Falta ${nomeItem(receita.get(e.nome).find(p => !tenho.includes(p)))}`))));
-  }
   // Criar qualquer item com as peças soltas, indicado ou não. Cada item mostra os campeões da comp com o tier dele em cada um, e o clique no campeão monta.
   const nota = window.NotaItem({ T, Nucleo }), ORDEM = l => l ? 'SABCD'.indexOf(l) : 2.5, letra = l => l ? selo(l) : el('i', { class: 'p-sem' }, '–');
   function criador(c) {
     if (!c) return tenho.length ? [el('p', { class: 'nota p-livre' }, 'Escolha uma comp para criar qualquer item com essas peças.')] : [];
-    const l = [...new Set([...[...receita.keys()].filter(daPara), ...tenho.filter(n => !COMP.includes(n))])]; if (!l.length) return [];
-    const quem = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens), ...c.fases.final.map(u => u.nome)])].filter(Boolean), dica = new Map(rodada(c).filter(([, v]) => v.estado !== 'falta').map(([q, v]) => [v.nome, q]));
+    const l = [...new Set([...[...receita.keys()].filter(daPara), ...tenho.filter(n => !COMP.includes(n))])], falta1 = n => { const x = receita.get(n), t = x.find(p => tenho.includes(p)); return t && !l.includes(n) ? { n, tem: t, falta: x[x[0] === t ? 1 : 0] } : null; }, perto = [...receita.keys()].map(falta1).filter(Boolean); if (!l.length && !perto.length) return [];
+    const quem = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens), ...c.fases.final.map(u => u.nome)])].filter(Boolean), dica = new Map(rodada(c).map(([q, v]) => [v.nome, q]));
     // do melhor para o pior. Quem não tem vaga vai para o fim. No empate, vem antes quem o resumo da comp escolheria
     const ranking = n => quem.map(q => ({ q, x: nota(c, q, n), cabe: cabeEm(q, n) })).sort((a, b) => b.cabe - a.cabe || ORDEM(a.x.letra) - ORDEM(b.x.letra) || (dica.get(n) === b.q) - (dica.get(n) === a.q)), melhorNota = n => { const m = ranking(n)[0]; return m.cabe ? ORDEM(m.x.letra) : 9; };
     l.sort((a, b) => melhorNota(a) - melhorNota(b) || dica.has(b) - dica.has(a));
@@ -100,11 +95,16 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
         ...(mini ? [rosto(q)] : [letra(x.letra), rosto(q), el('span', {}, el('b', {}, q), el('small', {}, !cabe ? ocupa(q) > 2 ? 'Já tem 3 itens' : 'Precisa das 3 vagas' : (top ? 'Melhor aqui. ' : '') + x.porque)), el('small', { class: 'p-vagas', title: 'Vagas ocupadas' }, `${ocupa(q)}/3`)]));
       b.disabled = !cabe; return b;
     }
-    return [...abertos.map(carta), resto.length ? el('div', { class: 'p-livre' }, el('b', {}, 'Outros itens que dá para fazer'), el('div', {}, resto.map(n => el('button', { class: 'p-op', 'aria-expanded': aberto === n, title: nomeItem(n), onclick: () => { aberto = aberto === n ? '' : n; mudou(); } }, icone(n), nomeItem(n), ranking(n)[0].cabe ? el('span', { class: 'p-em' }, letra(ranking(n)[0].x.letra), ' em ' + ranking(n)[0].q) : null)))) : null,
+    // Com mais uma peça: tudo que os componentes marcados podem virar, do melhor para o pior, com o que falta e quem leva.
+    perto.sort((a, b) => melhorNota(a.n) - melhorNota(b.n) || dica.has(b.n) - dica.has(a.n)); const bons = perto.filter(x => melhorNota(x.n) < 4), curto = l.length ? bons.slice(0, 4) : bons, vistos = todos ? perto : curto, mais = perto.length - curto.length;
+    const linha = ({ n, tem, falta }) => { const r = ranking(n), bom = r.filter(m => m.cabe && m.x.letra !== 'D').slice(0, 3); return el('div', { class: 'p-perto', 'data-item': n }, icone(n), el('div', {}, el('b', {}, nomeItem(n)), el('small', {}, icone(tem), '+', icone(falta), `falta ${nomeItem(falta)}`)),
+      el('div', { class: 'p-leva' }, bom.length ? bom.map(({ q, x }) => el('span', { title: `${q}: ${x.letra ? 'tier ' + x.letra + '. ' : ''}${x.porque}` }, letra(x.letra), rosto(q), el('b', {}, q))) : el('small', {}, r[0].cabe ? 'Não vale a pena nesta comp' : 'Sem vaga para ele'))); };
+    const lista1 = perto.length ? el('div', { class: 'p-livre p-falta1' }, el('b', {}, 'Com mais um componente'), vistos.length ? el('div', {}, vistos.map(linha)) : null, mais ? el('button', { class: 'tab', 'aria-expanded': todos, onclick: () => { todos = !todos; mudou(); } }, todos ? 'Mostrar menos' : `Ver mais ${mais}`) : null) : null;
+    return [...abertos.map(carta), resto.length ? el('div', { class: 'p-livre' }, el('b', {}, 'Outros itens que dá para fazer'), el('div', {}, resto.map(n => el('button', { class: 'p-op', 'aria-expanded': aberto === n, title: nomeItem(n), onclick: () => { aberto = aberto === n ? '' : n; mudou(); } }, icone(n), nomeItem(n), ranking(n)[0].cabe ? el('span', { class: 'p-em' }, letra(ranking(n)[0].x.letra), ' em ' + ranking(n)[0].q) : null)))) : null, lista1,
       el('p', { class: 'nota p-regra' }, 'S é o melhor, C é o mais fraco que ainda serve. O tier em cada campeão é sugestão nossa, a partir dos itens que o guia indica.')].filter(Boolean);
   }
   const agora = c => vivo(el('div', { class: 'p-fazer' }), () => { const cheios = [time(c)];
-    if (!tenho.length) return [...cheios, el('p', { class: 'nota' }, postos.length ? 'Marque o próximo componente que cair.' : 'Marque o que caiu e veja o que fazer nesta comp.')]; const cria = criador(c), l = cria.length ? [] : rodada(c).filter(([, v]) => v.estado === 'falta'), emb = linhasEmblema(c); return [...cheios, ...cria, ...emb, ...(cria.length || emb.length && !l.length ? [] : l.length ? l.map(([q, v]) => el('div', { class: 'p-linha v-' + v.estado }, rosto(q), icone(v.nome), el('div', {}, el('b', {}, nomeItem(v.nome)), el('small', {}, `Em ${q}, falta ${nomeItem(v.falta)}`)))) : [el('p', { class: 'nota' }, 'O que sobrou não é indicado para as vagas livres desta comp.')])]; });
+    if (!tenho.length) return [...cheios, el('p', { class: 'nota' }, postos.length ? 'Marque o próximo componente que cair.' : 'Marque o que caiu e veja o que fazer nesta comp.')]; return [...cheios, ...criador(c)]; });
   // Destaca nos itens de cada campeão o que já dá para fazer, o que já está pronto e, se não houver nada, o primeiro que só precisa de mais uma peça.
   function destacar() {
     document.querySelectorAll('.pode,.pronto,.quase').forEach(x => x.classList.remove('pode', 'pronto', 'quase')); document.querySelectorAll('.p-sinal').forEach(x => x.remove()); noTabuleiro(); if (!tenho.length && !postos.length) return;
