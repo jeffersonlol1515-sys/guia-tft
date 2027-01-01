@@ -19,3 +19,12 @@
 .comdetalhe{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 .explica{position:sticky;top:90px}.explica .topo2{align-items:center}.explica .topo2>img{width:64px;height:64px;object-fit:contain}.explica h2{margin:0 0 6px;font-size:24px}.explica h3{margin-top:18px}.uso1{margin:5px 0}
 @media(max-width:900px){.comdetalhe{grid-template-columns:minmax(0,1fr)}.explica{position:static;order:-1}.degrau{grid-template-columns:50px minmax(0,1fr)}.degrau>h2{font-size:28px}.degrau>div{padding:9px}.pecas{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}
+/* aprimoramentos: prata, ouro e prismático lado a lado em cada tier */
+.niveis3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;align-content:start!important}.sozinho .niveis3{grid-template-columns:minmax(0,1fr)}
+.nivel>h3{margin:0 0 8px;padding-bottom:6px;font-size:15px;border-bottom:3px solid var(--r);color:var(--r)}.n-prata{--r:#c9d3e6}.n-ouro{--r:#ffc94d}.n-prismatico{--r:#f0a2ff}
+@media(max-width:1200px){.niveis3{grid-template-columns:minmax(0,1fr);gap:16px}}
+.degrau:has(.niveis3){overflow:clip;scroll-margin-top:84px}.degrau:has(.niveis3)>h2{place-items:start center}.degrau>h2>span{position:sticky;top:96px;padding:14px 0}
+.niveis3 .pecas{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:4px}.niveis3 .degrau-item{font-size:12.5px;padding:7px 2px}.niveis3 .degrau-item img{width:42px;height:42px}
+.tab.pula{background:var(--t);color:#0b0920;font-weight:800;min-width:38px}
+@media(max-width:900px){.degrau>h2>span{top:10px}.degrau:has(.niveis3){scroll-margin-top:10px}}
+.pecas>.nota{grid-column:1/-1;margin:0}

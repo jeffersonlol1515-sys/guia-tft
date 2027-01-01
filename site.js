@@ -1,6 +1,6 @@
 {
 const { T, el, cor, porNome, tabuleiro, traits, itens, icone, dica, componentes, arte, icTrait, splash, loja, retrato, selo, especiais, aprimoramentos, niveis, plano, item, nomeItem, nomeTrait, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
-const PAG = { comps: 'Comps', tiers: 'Tiers', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', simulacao: 'Overlay em jogo', ideia: 'Próxima versão', baixar: 'Baixar' };
+const PAG = { comps: 'Comps', tiers: 'Tiers', aprimoramentos: 'Aprimoramentos', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', simulacao: 'Overlay em jogo', ideia: 'Próxima versão', baixar: 'Baixar' };
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ''), slug = s => limpo(s).replace(/ +/g, '-');
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const band = (...f) => el('section', { class: 'band' }, f), claro = (...f) => el('section', { class: 'band claro' }, f);
@@ -18,7 +18,7 @@ const todasTraits = [...new Set(T.campeoes.flatMap(c => c.traits))].sort((a, b) 
 // Três luzes por comp e por página. O CSS tira delas todas as cores do site.
 const LUZ = { 'qiyana-evelynn': '#00a9b8 #a04bff #ff4f9e', 'jax-seraphine': '#5a3ae0 #ffb81f #8a5cff', 'draven-kaisa': '#d98a12 #1fae5a #ff6a2b', 'kayle-jazz': '#e23a1e #ffae3a #c2274f', 'vayne-graves': '#c81e5c #18b9b4 #7a35ff', 'aurora-locke': '#6a45e8 #ff6fae #ffb07a',
   'ahri-jazz': '#d1453f #ff4fc4 #8a35e0', 'mordekaiser-pentakill': '#d62a1c #ffae2e #8f1d3a', 'ashe-lulu': '#1a8fe0 #ffd02e #3fd0e8', 'jinx-jazz': '#e04fb0 #22b4f0 #9a5cff', 'vladimir-classical': '#2a4fe8 #e89a2a #7a3cff', 'slayers': '#f03a1c #ffae1e #d81f5a',
-  comps: '#6f35ff #ff3fa4 #ff8a2b', campeoes: '#2450ff #00c2e0 #b23cff', tiers: '#e0304e #ffab2e #7a35ff', itens: '#c8401a #ffb01f #e0267a', traits: '#0a8f8a #5b3cff #2fd06a', montador: '#4038f0 #00c4e8 #e63cc0', simulacao: '#8a34e8 #ff7038 #2f8cff', baixar: '#1466ff #19d3b0 #8a3cff' };
+  aprimoramentos: '#8a3cff #ffb52e #2fb8ff', comps: '#6f35ff #ff3fa4 #ff8a2b', campeoes: '#2450ff #00c2e0 #b23cff', tiers: '#e0304e #ffab2e #7a35ff', itens: '#c8401a #ffb01f #e0267a', traits: '#0a8f8a #5b3cff #2fd06a', montador: '#4038f0 #00c4e8 #e63cc0', simulacao: '#8a34e8 #ff7038 #2f8cff', baixar: '#1466ff #19d3b0 #8a3cff' };
 Object.assign(LUZ, { ...window.LUZES, ...LUZ });
 const luzes = k => { const [a, b, d] = (LUZ[k] || LUZ.comps).split(' '); return `--a:${a};--b:${b};--d:${d}`; }, ilumina = k => { document.body.style.cssText = luzes(k); };
 let fase = 'final', sair = null;
@@ -56,7 +56,7 @@ function palco3d() {
 }
 function inicio() {
   const p = palco3d();
-  return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
+  return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#aprimoramentos' }, 'Aprimoramentos'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
     band(el('h2', {}, 'Escolha uma comp'), ...mapa()),
     claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: luzes('qiyana-evelynn') + ';--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#simulacao', style: luzes('jax-seraphine') + ';--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do jogo. Veja funcionando em uma partida de exemplo. O download abre depois da análise da Riot.'))))];
 }
@@ -74,11 +74,11 @@ function comps(id) {
     claro(el('div', { class: 'trio' }, el('div', {}, el('h2', {}, 'Plano de jogo'), plano(c)), el('div', {}, el('h2', {}, 'Quando subir de nível'), niveis(c)), c.desbloqueios.length ? el('div', {}, el('h2', {}, 'Desbloqueios'), c.desbloqueios.map(d => el('p', {}, d))) : null)),
     band(el('h2', {}, 'Itens principais e alternativas'), itens(c)),
     ...(c.especiais ? [claro(el('h2', {}, 'Se você tiver um artefato, radiante ou emblema'), especiais(c), fonteTier())] : []),
-    ...(c.aprimoramentos ? [band(el('h2', {}, 'Aprimoramentos para esta comp'), aprimoramentos(c), fonteTier())] : []),
+    ...(c.aprimoramentos ? [band(el('h2', {}, 'Aprimoramentos para esta comp'), aprimoramentos(c), fonteTier(), el('p', {}, el('a', { href: '#aprimoramentos' }, 'Ver todos os aprimoramentos por tier')))] : []),
     band(el('h2', {}, 'O que cada componente vira nesta comp'), vazio('Em branco, item principal. Apagado, alternativa.'), componentes(c)),
     claro(el('h3', {}, 'Outras comps'), el('nav', { class: 'vizinhas' }, T.comps.filter(x => x === c || !x.condicao === !c.condicao).map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, x.nome))), el('p', { class: 'nota' }, 'Fontes: ', ...c.fontes.flatMap((f, i) => [i ? ', ' : '', el('a', { href: f, target: '_blank', rel: 'noopener' }, new URL(f).hostname)])))];
 }
-const tiersPag = PaginaTiers({ band, claro, mapa, limpo, dia: d => dia(d) }), tiers = a => tiersPag.pagina(a), fonteTier = () => T.tiers ? tiersPag.fonte() : null;
+const tiersPag = PaginaTiers({ band, claro, mapa, limpo, dia: d => dia(d) }), tiers = a => tiersPag.pagina(a), aprimoramentosPag = a => tiersPag.aprimoramentos(a), fonteTier = () => T.tiers ? tiersPag.fonte() : null;
 function campeoes(id) {
   const c = T.campeoes.find(x => slug(x.nome) === id);
   if (c) {
@@ -237,10 +237,10 @@ const privacidade = () => [...texto('Privacidade',
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
 const ideia = () => paginaIdeia({ el, band, claro }, f => { sair = f; });
 function desenhar() {
-  const [p, ...r] = location.hash.slice(1).split('-'), pag = PAG[p] || ['about', 'termos', 'privacidade'].includes(p) ? p : 'inicio', foc = document.activeElement?.id;
+  const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || ['about', 'termos', 'privacidade'].includes(p) ? p : 'inicio', foc = document.activeElement?.id;
   sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
   $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
-  $('pagina').replaceChildren(...{ inicio, comps, campeoes, tiers, itens: pagItens, traits: pagTraits, montador, simulacao, ideia, baixar, about, termos, privacidade }[pag](r.join('-')));
+  $('pagina').replaceChildren(...{ inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, ideia, baixar, about, termos, privacidade }[pag](r.join('-')));
   document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
   const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;
   if (foc) $(foc)?.focus({ preventScroll: true });
