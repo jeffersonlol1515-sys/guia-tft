@@ -1,0 +1,15 @@
+.marcas{display:flex;flex-wrap:wrap;gap:7px;min-height:0}.marcas:not(:empty){margin-bottom:12px!important}
+.marca1{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;background:var(--ink);color:#0b0920;font-weight:600;font-size:14px;border-radius:0 8px;corner-shape:bevel}.marca1 img{width:26px;height:26px;object-fit:cover}.marca1 .ict{filter:invert(1)}
+.mapa{margin-top:14px!important}.degrau.tX{--t:#5fe0f0}
+.mfila{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 10px}.mfila>.nota{grid-column:1/-1}
+.mcomp{display:grid;justify-items:center;align-content:start;gap:7px;text-align:center;text-decoration:none;font-size:13.5px;line-height:1.2;transition:opacity .18s}
+.mfoto{position:relative;width:88px}.mfoto>img:first-child{display:block;width:88px;height:88px;object-fit:cover;object-position:80% 20%;border:2px solid var(--c);border-radius:0 14px;corner-shape:bevel}
+.mcomp b{font-weight:600}.mcomp:hover .mfoto>img:first-child{border-color:#fff}
+.mfoto .selo{position:absolute;top:-6px;left:-6px;font-size:13px;min-width:22px;height:22px;line-height:22px}
+.nvar{position:absolute;top:-6px;left:-6px;font:800 12.5px/22px Saira,sans-serif;min-width:22px;text-align:center;background:var(--ink);color:#0b0920;border-radius:0 6px;corner-shape:bevel}
+.maug{position:absolute;right:-9px;bottom:-9px;width:34px;height:34px;border-radius:50%;border:2px solid var(--t)}
+.apagada{opacity:.2}.apagada:hover,.apagada:focus-visible{opacity:.75}.acesa .mfoto{filter:drop-shadow(0 0 11px var(--c))}
+/* página da comp: aprimoramento que muda tudo, variações e trocas */
+.muda{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}.muda>img{width:92px;height:92px;border-radius:0 18px;corner-shape:bevel}.muda h2{margin:0 0 6px}.muda p{margin:0;max-width:70ch}
+.kit.astro1{border-color:var(--c);box-shadow:0 0 22px -6px var(--c)}
+@media(max-width:900px){.mfila{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.mfoto,.mfoto>img:first-child{width:70px}.mfoto>img:first-child{height:70px}.mcomp{font-size:12.5px}.muda>img{width:60px;height:60px}}
