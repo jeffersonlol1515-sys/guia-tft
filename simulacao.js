@@ -26,7 +26,7 @@ window.Simulacao = function () {
   function trocaComp(c) { if (c === comp && loja.length) return; comp = c; naSala = c.fases.final.slice(0, 5).map(u => u.nome); if (!naSala.includes(c.carregador) && c.fases.final.length > 5) naSala[4] = c.carregador; nova(); }
   const cena = el('div', { class: 'cena' }, el('div', { class: 'piso' }), el('div', { class: 'rival' }, tabuleiro([])), campo, el('div', { class: 'fase' }, '4-2 · simulação'),
     el('div', { class: 'baixo' }, saldo, el('div', { class: 'nivel' }, 'Nível 8'), el('div', { class: 'acoes' }, el('button', { onclick: () => { ouro = Math.max(0, ouro - 4); pintar(); } }, 'Comprar XP'), el('button', { id: 'rolar', onclick: () => { ouro = ouro < 2 ? 54 : ouro - 2; nova(); } }, 'Atualizar')), vitrine), marca, over);
-  marca.style.cssText = 'left:406px;top:758px;width:972px;height:128px';
+  marca.style.cssText = 'left:380px;top:732px;width:1024px;height:180px'; // 26px de sobra em cada lado para o brilho
   const palco = el('div', { class: 'palcojogo' }, cena), bots = {};
   const estado = () => { for (const k in bots) bots[k].setAttribute('aria-pressed', visto && k === modo); esconder.textContent = visto ? 'Esconder' : 'Mostrar'; };
   for (const [k, n] of Object.entries({ pilula: 'Pílula', faixa: 'Faixa', painel: 'Painel', ampliado: 'Ampliado' })) bots[k] = el('button', { class: 'acao', onclick: () => { visto = true; mudar(k); pintar(); } }, n);
