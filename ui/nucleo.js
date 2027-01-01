@@ -67,6 +67,28 @@ window.Nucleo = (() => {
   // Carregador e tanque principais. O carregador vem da fonte. O tanque é regra nossa: quem leva mais itens de defesa na comp.
   const DEFESA = new Set(['Gargoyle Stoneplate', "Warmog's Armor", 'Crownguard', 'Spirit Visage', "Protector's Vow", 'Steadfast Heart', 'Sunfire Cape', 'Evenshroud', 'Bramble Vest', "Dragon's Claw"]);
   const tanque = c => Object.entries(c.itens).filter(([q]) => q !== c.carregador).map(([q, l]) => [q, l.filter(i => DEFESA.has(i)).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
+  // O que cada item faz, em uma palavra ou duas. Resumo nosso do texto do jogo, usado só para saber quais itens fazem a mesma coisa.
+  const FAZ = { "Adaptive Helm": 'mana', "Archangel's Staff": 'ap', 'Bloodthirster': 'ad cura', 'Blue Buff': 'mana', 'Bramble Vest': 'res', 'Crownguard': 'escudo ap', 'Deathblade': 'ad', "Dragon's Claw": 'res cura', 'Edge of Night': 'ad salva', 'Evenshroud': 'corte res', 'Gargoyle Stoneplate': 'res', 'Giant Slayer': 'dano', "Guinsoo's Rageblade": 'va', 'Hand of Justice': 'cura dano', 'Hextech Gunblade': 'cura', 'Infinity Edge': 'crit ad', 'Ionic Spark': 'corte res', 'Jeweled Gauntlet': 'crit ap',
+    "Kraken's Fury": 'ad va', 'Last Whisper': 'corte', 'Morellonomicon': 'queima ap', "Nashor's Tooth": 'va mana', "Protector's Vow": 'escudo mana', 'Quicksilver': 'livre', "Rabadon's Deathcap": 'ap', 'Red Buff': 'queima', 'Spear of Shojin': 'mana', 'Spirit Visage': 'cura vida', 'Steadfast Heart': 'res', "Sterak's Gage": 'escudo ad', "Striker's Flail": 'crit dano', 'Sunfire Cape': 'queima vida', "Titan's Resolve": 'ad ap', 'Void Staff': 'corte', "Warmog's Armor": 'vida',
+    'Titanic Hydra': 'ad vida', 'Horizon Focus': 'dano', 'Eternal Pact': 'mana escudo', 'Gold Collector': 'ad', 'Lich Bane': 'ap', 'Hellfire Hatchet': 'va ad', "Gambler's Blade": 'va', 'Blighting Jewel': 'corte mana', 'Silvermere Dawn': 'livre ad', 'Dawncore': 'mana', "Mogul's Mail": 'res vida', "Wit's End": 'va cura', 'Statikk Shiv': 'va ap', 'Mittens': 'livre', 'Lightshield Crest': 'escudo res', 'Talisman of Ascension': 'vida mana dano', 'Infinity Force': 'vida res va', 'Void Gauntlet': 'vida', 'Cappa Juice': 'ad ap', 'Hullcrusher': 'vida ad',
+    'Fishbones': 'va', 'Flickerblades': 'va', 'The Indomitable': 'vida', "Luden's Tempest": 'ap dano', 'Manazane': 'mana', "Seeker's Armguard": 'res ap', 'Forbidden Idol': 'escudo vida', 'Aegis of Dusk': 'res', 'Aegis of Dawn': 'res cura', 'Rapid Firecannon': 'va', "Zhonya's Paradox": 'salva res', "Death's Defiance": 'res cura' };
+  const semRad = n => n.startsWith('Radiant ') ? n.slice(8) : n, faz = n => (FAZ[semRad(n)] || '').split(' ').filter(Boolean);
+  // Quanto um item ideal ainda vale em um campeão que já tem outros: perde quando repete o que eles fazem, ganha por ser comum nas comps do guia e por vir antes na lista.
+  function encaixe(q, n, lugar, com) {
+    const l = T.comps.filter(c => c.itens[q]?.length), tem = new Set(com.flatMap(faz));
+    return l.filter(c => c.itens[q].includes(n)).length / (l.length || 1) + [.3, .15, 0][lugar] - .45 * faz(n).filter(x => tem.has(x)).length;
+  }
+  // As 3 vagas de um campeão. O item feito que é ideal, ou o radiante dele, fica na vaga dele. Outro item, como um artefato, entra no lugar do ideal não feito que menos encaixa. Regra nossa.
+  function vagas(q, ideais, feitos) {
+    const LUVAS = "Thief's Gloves", i0 = feitos.indexOf(LUVAS); if (i0 >= 0) return [{ n: LUVAS, i: i0, feito: true }];
+    const sobra = feitos.map((n, i) => ({ n, i })), v = ideais.slice(0, 3).map((n, lugar) => { const k = sobra.findIndex(x => x.n === n), j = k < 0 ? sobra.findIndex(x => semRad(x.n) === n) : k; return j < 0 ? { n, lugar } : { ...sobra.splice(j, 1)[0], lugar, feito: true }; });
+    for (const x of sobra) {
+      if (v.length < 3) { v.push({ ...x, feito: true }); continue; }
+      const livres = v.filter(y => !y.feito); if (!livres.length) break;
+      const sai = livres.map(y => [y, encaixe(q, y.n, y.lugar, feitos)]).sort((a, b) => a[1] - b[1] || b[0].lugar - a[0].lugar)[0][0]; v[v.indexOf(sai)] = { ...x, lugar: sai.lugar, feito: true };
+    }
+    return v;
+  }
   const normais = (c, q) => [...new Set([...(c.itens[q] || []), ...(c.alternativas[q] || [])])].filter(i => i !== "Thief's Gloves");
   // Trios fixos: cada artefato indicado pela fonte com os dois primeiros itens da lista do campeão.
   const trios = (c, q) => (c.especiais?.[q]?.artefatos || []).map(a => [a, ...normais(c, q).slice(0, 2)]);
@@ -115,5 +137,5 @@ window.Nucleo = (() => {
     tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { tanque, normais, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
+  return { tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

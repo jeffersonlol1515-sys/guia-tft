@@ -75,11 +75,10 @@ const TAMANHO = { p: .85, m: 1, g: 1.3 }, json = (k, p) => { try { return JSON.p
 // Itens que a pessoa já marcou como feitos no app. Vem desligado e liga em Ajustes. Só mostra o que está feito: os itens do guia e a ordem não mudam,
 // e os componentes marcados e as sugestões do app não entram aqui.
 const feitos = q => { if (json('faixa', {}).feito !== true) return []; try { const g = JSON.parse(localStorage.getItem('partida')); return g && Date.now() - g.em < 72e5 && Array.isArray(g.postos) ? g.postos.filter(p => p?.q === q && typeof p.n === 'string').map(p => p.n).slice(0, 3) : []; } catch { return []; } };
-// São 3 vagas por campeão. Um item feito fora da lista ocupa a vaga do último ideal que ainda não foi feito.
+// São 3 vagas por campeão, com a mesma regra da janela principal (Nucleo.vagas).
 function itensFaixa(q, ideais) {
-  const f = feitos(q), luvas = f.includes("Thief's Gloves"), vagas = (luvas ? [] : ideais.slice(0, 3)).map(n => { const i = f.findIndex(x => x === n || x === 'Radiant ' + n); return i < 0 ? { n } : { n: f.splice(i, 1)[0], ok: true }; });
-  for (const n of luvas ? ["Thief's Gloves"] : f) { const i = vagas.length < 3 ? vagas.length : vagas.findLastIndex(v => !v.ok); if (i >= 0) vagas[i] = { n, ok: true }; }
-  return el('div', { class: 'sobre' }, vagas.length ? el('div', {}, vagas.map(v => v.ok ? el('span', { class: 'ok', title: Nucleo.nomeItem(v.n) + ', já feito' }, icone(v.n)) : icone(v.n))) : null);
+  const v = Nucleo.vagas(q, ideais, feitos(q));
+  return el('div', { class: 'sobre' }, v.length ? el('div', {}, v.map(x => x.feito ? el('span', { class: 'ok', title: Nucleo.nomeItem(x.n) + ', já feito' }, icone(x.n)) : icone(x.n))) : null);
 }
 const nomeCurto = n => n.replace(' & Willump', '').replace('True Damage ', 'TD ');
 function faixa(c) {

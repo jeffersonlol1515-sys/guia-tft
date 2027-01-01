@@ -33,7 +33,9 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     const meio = n => { const p = partes(n).find(x => sobra.includes(x)); return p && { nome: n, base: n, estado: 'falta', tem: p, falta: partes(n)[partes(n)[0] === p ? 1 : 0] }; }, ideais = c.itens[quem] || [];
     for (const n of lista) if (cabe() && ideais.includes(n) && !dentro(n)) { const v = meio(n); if (v) { tira(v.tem); poe(v, [v.tem]); } }
     const reserva = !cabe() || vagas.some(v => !['busca', 'feito'].includes(v.estado)) ? null : lista.filter(n => !dentro(n)).map(meio).find(Boolean); if (reserva) usados.push(reserva.tem);
-    for (const n of lista) if (cabe() && !dentro(n)) vagas.push({ nome: n, base: n, estado: 'busca' });
+    // o que ainda falta: primeiro os ideais que ficam depois do que já ocupa vaga. O que saiu volta a aparecer quando a peça dele é marcada
+    const ficam = Nucleo.vagas(quem, ideais, vagas.map(v => v.nome)).filter(v => !v.feito).map(v => v.n);
+    for (const n of [...ficam, ...lista]) if (cabe() && !dentro(n)) vagas.push({ nome: n, base: n, estado: 'busca' });
     const outras = ocupa(quem) > 2 ? [] : lista.filter(n => !dentro(n) && partes(n).some(p => marcado.includes(p))).slice(0, 3);
     return { c, quem, vagas, usados, outras, reserva, valor: vagas.reduce((t, v) => t + ({ feito: 4, tem: 4, faz: 3, falta: 1, busca: 0 })[v.estado] * (v.tipo ? 1.5 : 1) * (lista.indexOf(v.base) > 2 ? .7 : 1), reserva ? .5 : 0) };
   }
@@ -64,8 +66,8 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     if (!l.length) for (const q of ordemQ) { const m = montar(c, q, sobra), v = m.vagas.find(x => x.estado === 'falta') || m.reserva; if (v) { l.push([q, v]); break; } }
     return l;
   }
-  // Os itens de um campeão: primeiro os que já estão feitos, depois os ideais que ainda faltam, até 3.
-  const naVaga = (q, ideais) => { const f = dele(q), b = f.map(p => base1(p.n)); return [...f.map(p => ({ n: p.n, p })), ...(f.some(p => p.n === LADRAO) ? [] : ideais.filter(n => { const i = b.indexOf(n); if (i >= 0) b.splice(i, 1); return i < 0; }).map(n => ({ n })))].slice(0, Math.max(3, f.length)); };
+  // Os 3 itens de um campeão: o que está feito ocupa a vaga dele, e o resto são os ideais que ainda faltam.
+  const naVaga = (q, ideais) => { const f = dele(q); return Nucleo.vagas(q, ideais, f.map(p => p.n)).map(v => ({ n: v.n, p: v.feito ? f[v.i] : undefined })); };
   const feito = n => el('span', { class: 'ok1', title: nomeItem(n) + ', já feito' }, icone(n));
   function time(c) {
     const nomes = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens).filter(q => c.itens[q].length), ...c.fases.final.map(u => u.nome).filter(q => dele(q).length)])].filter(q => q && (c.itens[q]?.length || dele(q).length));
