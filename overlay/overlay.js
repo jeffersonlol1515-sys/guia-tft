@@ -1,9 +1,9 @@
 {
 const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, trocas, nomeCondicao, textoAug, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
-const ABAS = { plano: 'Resumo', time: 'Time', itens: 'Itens', componentes: 'Componentes', aprimoramentos: 'Aprimoramentos' }, ids = window.TFT_IDS || {};
+const ABAS = { times: 'Times', inicio: 'Início rápido', unidades: 'Unidades', itens: 'Itens', traits: 'Traits', aprimoramentos: 'Aprimoramentos', componentes: 'Componentes', dicas: 'Dicas' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
-let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'plano', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
+let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'inicio', abaFaixa = ABAS[ler('aba-faixa')] ? ler('aba-faixa') : 'times', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
 $('patch').textContent = `Set ${T.set} · ${T.patch}`;
 const botoes = (o, atual, f, cls = '') => el('div', { class: 'tabs ' + cls }, Object.entries(o).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === atual, onclick: () => { f(k); desenhar(); } }, n)));
 const avisar = () => window.janela?.comp(comp ? { id: comp.id, ids: comp.fases.final.map(u => ids[u.nome]).filter(Boolean), carregador: ids[comp.carregador] } : null);
@@ -40,21 +40,31 @@ function essencial(c) {
   return [...(augs.length ? [el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, augs.map(k => el('span', { class: 'comselo', title: `${Nucleo.nomeAug(k)}: ${textoAug(k)}` }, el('img', { src: Nucleo.iconeAug(k), alt: Nucleo.nomeAug(k) }), selo(Nucleo.letraAug.get(k)))))] : []),
     ...(esp.length ? [el('h3', {}, 'Artefatos'), ...esp.map(([q, g]) => linha(q, g.artefatos))] : []), ...(c.emblemas?.length ? [el('h3', {}, 'Emblemas'), el('div', { class: 'augs1' }, c.emblemas.slice(0, 6).map(e => Nucleo.comSelo(e.nome)))] : [])];
 }
+// Uma ficha por campeão do time final: custo, traits, itens e a meta de estrelas do guia.
+const unidades = c => el('div', { class: 'fichas' }, [...c.fases.final.map(u => u.nome)].sort((a, b) => (b === c.carregador) - (a === c.carregador) || !!c.itens[b]?.length - !!c.itens[a]?.length || porNome.get(a).custo - porNome.get(b).custo).map(n => el('div', { class: 'ficha1', style: '--c:' + cor(n) }, retrato(n), el('div', {}, el('b', {}, n, el('i', {}, porNome.get(n).custo)), el('small', {}, porNome.get(n).traits.map(Nucleo.nomeTrait).join(', ')),
+  c.tresEstrelas.includes(n) ? el('em', {}, '★★★ objetivo') : null), c.itens[n]?.length ? el('span', {}, c.itens[n].map(icone)) : null)));
+// As traits do time final, com quem entra em cada uma.
+const sinergias = c => el('div', { class: 'fichas' }, Nucleo.calcularTraits(c.fases.final.map(u => u.nome)).map(t => el('div', { class: 'ficha1 sin' + (t.ativo ? ' on' : '') }, Nucleo.icTrait(t.nome), el('div', {}, el('b', {}, `${t.total} ${Nucleo.nomeTrait(t.nome)}`), el('small', {}, t.ativo ? 'Ativa' : t.proximo ? `Falta ${t.proximo - t.total}` : '')),
+  el('span', {}, c.fases.final.map(u => u.nome).filter(n => porNome.get(n).traits.includes(t.nome)).map(n => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); r.title = n; return r; })))));
 const P = {
-  time: () => { const us = comp.fases[fase], vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
+  times: () => { const us = comp.fases[fase], vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
     ...(comp.condicao ? [el('p', { class: 'condicao' }, el('b', {}, 'Só com ' + nomeCondicao(comp)), comp.condicao.aprimoramento ? ' ' + textoAug(comp.condicao.aprimoramento) : '')] : []),
-    ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), el('h3', {}, 'Campeões para comprar'), loja(comp), el('h3', {}, 'Posicionamento final'), el('p', {}, comp.posicionamento), ...(comp.midNosso && fase !== 'final' ? [el('p', { class: 'nota' }, fase === 'mid' ? 'Mid montado por nós com as peças do early e do final da fonte.' : 'Campeões da fonte, posição sugerida.')] : []), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : [])]; },
+    ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), ...(comp.midNosso && fase !== 'final' ? [el('p', { class: 'nota' }, fase === 'mid' ? 'Mid montado por nós com as peças do early e do final da fonte.' : 'Campeões da fonte, posição sugerida.')] : []), el('h3', {}, 'Time de cada nível'), times(comp)]; },
+  inicio: () => [el('h3', {}, 'Time do começo'), tabuleiro(comp.fases.early, null, comp), el('h3', {}, 'Quando upar'), niveis(comp), ...essencial(comp)],
+  unidades: () => [unidades(comp), el('h3', {}, 'Campeões para comprar'), loja(comp), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : []), ...desbloqueios()],
   itens: () => { const t = Nucleo.comArtefato(comp); return [itens(comp), ...(t.length ? [el('h3', {}, 'Com artefato, complete assim'), ...t, el('p', { class: 'aviso' }, 'Artefatos da fonte. Os outros dois são os primeiros itens da comp, sugestão nossa.')] : []), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()]; },
   aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
   componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],
-  plano: () => [el('h3', {}, 'Quando upar'), niveis(comp), ...essencial(comp), el('h3', {}, 'Plano de jogo'), plano(comp), ...(comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : []), el('p', { class: 'aviso' }, AVISO)]
+  traits: () => [el('p', { class: 'nota' }, 'As traits do time final e quem entra em cada uma.'), sinergias(comp)],
+  dicas: () => [el('h3', {}, 'Plano de jogo'), plano(comp), el('h3', {}, 'Posicionamento final'), ...(modo === 'faixa' ? [tabuleiro(comp.fases.final, null, comp)] : []), el('p', {}, comp.posicionamento), ...desbloqueios(), el('p', { class: 'aviso' }, AVISO)]
 };
+const desbloqueios = () => comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : [];
 const fonte = () => T.tiers ? el('p', { class: 'aviso' }, `Tiers: opinião de ${T.tiers.fontes.principal.nome}, patch ${T.tiers.patch}. Não são estatística.`) : '';
-const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); });
+const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); $('corpo').scrollTop = 0; }, 'abas');
 function conteudo() {
   if (modo === 'ampliado') {
-    const c = comp || (comp = T.comps[0]), { time, ...resto } = ABAS;
-    return [lista(), el('div', {}, heroi(), ajuda ? passos() : '', ...P.time()), el('div', {}, abas(resto), ...P[resto[aba] ? aba : 'itens']())];
+    const c = comp || (comp = T.comps[0]), { times: _, ...resto } = ABAS;
+    return [lista(), el('div', {}, heroi(), ajuda ? passos() : '', ...P.times()), el('div', {}, abas(resto), ...P[resto[aba] ? aba : 'itens']())];
   }
   return comp ? [heroi(), ajuda ? passos() : '', abas(ABAS), ...P[aba]()] : [lista(), el('p', { class: 'aviso' }, AVISO)];
 }
@@ -80,8 +90,13 @@ function porNivel(c) {
 }
 function times(c) {
   const l = porNivel(c), maior = Math.max(...l.map(x => x.quem.length));
-  return el('div', { class: 'times', style: `--lin:${62 + maior * 44}px` }, l.map(x => el('div', { class: 'nivel' + (x.final ? ' fim' : '') }, el('div', { class: 'nv' }, el('b', {}, 'Nv ' + x.n), el('small', {}, x.final ? 'Final' : c.niveis[x.n] ? 'no ' + c.niveis[x.n] : ''), x.nossa ? el('em', { title: 'O guia não traz este nível. É sugestão nossa, entre uma fase e outra.' }, 'sugestão') : null),
+  return el('div', { class: 'grade-nv', style: `--lin:${62 + maior * 44}px` }, l.map(x => el('div', { class: 'nivel' + (x.final ? ' fim' : '') }, el('div', { class: 'nv' }, el('b', {}, 'Nv ' + x.n), el('small', {}, x.final ? 'Final' : c.niveis[x.n] ? 'no ' + c.niveis[x.n] : ''), x.nossa ? el('em', { title: 'O guia não traz este nível. É sugestão nossa, entre uma fase e outra.' }, 'sugestão') : null),
     [...x.quem].sort((a, b) => porNome.get(a).custo - porNome.get(b).custo).map(n => el('div', { class: 'peao', style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, nomeCurto(n)))))));
+}
+// As abas do guia dentro da faixa. O conteúdo é o mesmo do painel e é fixo por comp.
+function gaveta(c) {
+  if (!comp) comp = c;
+  return el('div', { class: 'times' }, botoes(ABAS, abaFaixa, k => { abaFaixa = k; gravar('aba-faixa', k); }, 'abas'), el('div', { class: 'dentro g-' + abaFaixa }, ...(abaFaixa === 'times' ? [times(c)] : P[abaFaixa]())));
 }
 // A faixa sempre preenche a janela: a escala vem da altura, e a largura que sobra vai para os campeões e os itens.
 // O tamanho começa no escolhido em No jogo. Se a pessoa arrastar a borda, vale o tamanho que ela deixou.
@@ -102,9 +117,10 @@ function medir() {
   if (window.janela) { assentar(); relogio = setTimeout(pedir, 90); }
 }
 function pedir() {
+  if (modo !== 'faixa') return;
   const f = json('faixa', {}), a = screen.availLeft, l = screen.availWidth, fundo = screen.availTop + screen.availHeight, z = Math.min(TAMANHO[f.tam] || 1, (l - 4) / base), w = Math.min(l, f.w || Math.ceil(base * z) + 4), o = onde || { x: screenX, w: outerWidth };
   let h = Math.min(screen.availHeight, f.h || Math.max(100, Math.ceil(ALTO * z) + 4)); alto = h - 4;
-  const p = document.querySelector('.times'); if (p) { const y = Math.max(.75, Math.min(1.25, Math.min(alto / ALTO, (w - 4) / base))); p.style.zoom = y; p.style.width = (w - 4) / y + 'px'; p.style.height = 'auto'; h = Math.min(screen.availHeight, h + Math.ceil(p.getBoundingClientRect().height)); }
+  const p = document.querySelector('.times'); if (p) { const y = Math.max(.75, Math.min(1.25, Math.min(alto / ALTO, (w - 4) / base))); p.style.zoom = y; p.style.width = (w - 4) / y + 'px'; p.style.height = 'auto'; h = Math.min(screen.availHeight, h + Math.min(Math.ceil(p.getBoundingClientRect().height), Math.round(460 * y))); }
   // perto do fim da tela, a janela sobe para os times caberem, e volta ao lugar quando fecha
   const x = Math.max(a, Math.min(a + l - w, o.x + o.w / 2 > a + l / 2 ? o.x + o.w - w : o.x)), falta = p ? Math.max(0, screenY + h - fundo) : -subiu, y = screenY - falta; subiu = p ? subiu + falta : 0; trocou = Date.now();
   if (Math.abs(w - innerWidth) > 1 || Math.abs(h - innerHeight) > 1) window.resizeTo(w, h); if (Math.abs(x - screenX) > 1 || Math.abs(y - screenY) > 1) window.moveTo(x, y); onde = { x, w }; caber();
@@ -140,7 +156,7 @@ function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
   const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }), 'Abrir');
   const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' }), 'Pílula') : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }), 'Faixa'), some = el('button', { class: 'solta', title: 'Esconder (Ctrl+Shift+O)', onclick: () => window.janela?.esconder?.() }, el('i', { class: 'ic es' }), 'Esconder'), fim = fechar(el('button', { class: 'solta fecha' }));
-  return modo === 'faixa' ? [el('div', { class: 'tira' }, el('span', { class: 'pegador', title: c.nome }), faixa(c), window.janela ? el('button', { class: 'solta vertimes', 'aria-expanded': abertos, title: abertos ? 'Fechar os times por nível' : 'Ver o time de cada nível', onclick: () => { abertos = !abertos; desenhar(); } }, el('i', { class: 'seta' }), 'Times') : null, el('div', { class: 'nomes' }, abrir, outro, some, fim)), ...(abertos && window.janela ? [times(c)] : [])] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some, fim)];
+  return modo === 'faixa' ? [el('div', { class: 'tira' }, el('span', { class: 'pegador', title: c.nome }), faixa(c), window.janela ? el('button', { class: 'solta vertimes', 'aria-expanded': abertos, title: abertos ? 'Fechar as abas do guia' : 'Abrir as abas do guia: times, itens, traits e mais', onclick: () => { abertos = !abertos; desenhar(); } }, el('i', { class: 'seta' }), 'Mais') : null, el('div', { class: 'nomes' }, abrir, outro, some, fim)), ...(abertos && window.janela ? [gaveta(c)] : [])] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some, fim)];
 }
 function desenhar() {
   const pequeno = modo === 'pilula' || modo === 'faixa' || modo === 'icone', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
