@@ -19,7 +19,9 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const passar = (p, q) => fazer(() => { postos = postos.map(x => x === p ? { q, n: p.n } : x); }), soltar = p => fazer(() => { postos = postos.filter(x => x !== p); tenho.push(p.n); });
   const desfazer = () => { const a = passado.pop(); if (a) { [tenho, postos, augs] = a; mudou(); } }, nova = () => fazer(() => { tenho = []; postos = []; augs = []; });
   const botao = (q, n) => el('button', { class: 'p-montar', 'aria-label': `${tenho.includes(n) ? 'Colocar' : 'Montar'} ${nomeItem(n)} em ${q}`, onclick: e => { e.preventDefault(); e.stopPropagation(); montarEm(q, n); } }, tenho.includes(n) ? 'Colocar' : 'Montar');
-  const controles = () => [passado.length ? btn('Desfazer', desfazer, 'tab') : null, tenho.length || postos.length || augs.length ? btn('Nova partida', nova, 'tab') : null];
+  const controles = () => [passado.length ? btn('Desfazer', desfazer, 'tab') : null];
+  // Grande de propósito. Um clique sem querer se resolve no Desfazer, que continua ao lado.
+  const novaPartida = () => tenho.length || postos.length || augs.length ? btn([el('b', {}, 'Nova partida'), el('small', {}, 'Zera os itens e os aprimoramentos')], nova, 'acao p-nova') : null;
 
   // Monta os 3 espaços de um campeão com o que foi marcado. Primeiro entra o que já está pronto, depois o que dá para fazer, depois o que falta.
   function montar(c, quem, marcado) {
@@ -64,7 +66,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const quantos = n => tenho.filter(x => x === n).length;
   const jaTem = () => { if (!repetido) return null; const n = repetido, q = [...new Set(postos.filter(p => p.n === n).map(p => p.q))]; return el('div', { class: 'p-jatem', role: 'status' }, icone(n), el('span', {}, el('b', {}, nomeItem(n)), q.length ? ` já está em ${q.join(' e ')}.` : ' já está marcado. Clique no campeão que vai levar.'), btn('Tenho outro igual', () => somar(n, true), 'tab'), btn('Fechar', () => { repetido = ''; mudou(); }, 'tab')); };
   const barra = () => vivo(el('div', { class: 'p-barra' }), () => [el('div', { class: 'p-comps', role: 'group', 'aria-label': 'Componentes que você tem' }, COMP.map(n => el('button', { 'aria-pressed': quantos(n) > 0, 'aria-label': `${nomeItem(n)}, ${quantos(n)}`, title: nomeItem(n) + '. Clique para somar, botão direito para tirar', onclick: () => somar(n), oncontextmenu: e => { e.preventDefault(); tirar(n); } }, icone(n), quantos(n) ? el('i', { class: 'qtd' }, quantos(n)) : null))),
-    tenho.length || postos.length || augs.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null]);
+    tenho.length || postos.length || augs.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null, novaPartida()]);
   // A mesma peça não é contada duas vezes: o carregador escolhe primeiro, depois o tanque, depois os outros.
   function rodada(c) {
     const ordemQ = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens)])].filter(q => q && normais(c, q).length), l = []; let sobra = [...tenho];
@@ -147,7 +149,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     }
     const pintar = () => grade.querySelectorAll('[data-n]').forEach(b => { const k = conta(b.dataset.n), i = b.querySelector('.qtd'); const no = k < 1 && !COMP.includes(b.dataset.n) && postos.find(p => p.n === b.dataset.n); b.setAttribute('aria-pressed', k > 0); i.textContent = no ? '✓' : k; i.hidden = k < 1 && !no; i.classList.toggle('no', !!no); b.title = no ? `Já está em ${no.q}` : COMP.includes(b.dataset.n) ? 'Clique para somar, botão direito para tirar' : 'Clique para marcar, botão direito para tirar'; });
     function ver() {
-      pintar(); meus.replaceChildren(...[jaTem()].filter(Boolean), ...[...new Set(tenho)].map(n => el('button', { class: 'marca1', title: 'Tirar um', onclick: () => menos(n) }, icone(n), nomeItem(n) + (conta(n) > 1 ? ` ${conta(n)}x` : ''), ' ×')), ...controles().filter(Boolean), ...criador(T.comps.find(x => x.id === fixa)));
+      pintar(); meus.replaceChildren(...[jaTem()].filter(Boolean), ...[...new Set(tenho)].map(n => el('button', { class: 'marca1', title: 'Tirar um', onclick: () => menos(n) }, icone(n), nomeItem(n) + (conta(n) > 1 ? ` ${conta(n)}x` : ''), ' ×')), ...controles().filter(Boolean), el('div', { class: 'p-novafila' }, novaPartida()), ...criador(T.comps.find(x => x.id === fixa)));
       const c = T.comps.find(x => x.id === fixa);
       if (c) return saida.replaceChildren(el('div', { class: 'p-topo' }, el('h2', {}, selo(c.tier), ' ' + c.nome), usar ? btn('Usar no overlay', () => usar(c)) : null, el('a', { class: 'acao', href: '#comps-' + c.id }, 'Abrir comp')), el('div', { class: 'p-par' }, par(c, tenho).map(m => cartao(m, tenho))), ...outros(c));
       if (!tenho.length && !postos.length) return saida.replaceChildren(vazio('Marque o que você tem e veja em quem usar. Com uma comp escolhida, a resposta é só dela.'));
