@@ -24,7 +24,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   const aug = k => el('span', { class: 'comselo', title: `${nomeAug(k)}: ${Nucleo.textoAug(k)}` }, el('img', { src: iconeAug(k), alt: nomeAug(k) }), selo(Nucleo.letraAug.get(k)));
   const pecas = (c, n = 3) => Object.entries(c.especiais || {}).filter(([, g]) => g.artefatos?.length).sort(([a], [b]) => (b === c.carregador) - (a === c.carregador)).slice(0, n).map(([q, g]) => el('div', { class: 'quemusa' }, rosto(q), el('span', {}, g.artefatos.slice(0, 4).map(Nucleo.comSelo))));
   const emblemas = c => (c.emblemas || []).slice(0, 4).map(e => Nucleo.comSelo(e.nome));
-  const marcar = c => { pecas1.seguir(c.id); return band(el('div', { class: 'p-marcar' }, el('div', {}, el('h2', {}, 'O que você tem'), pecas1.barra(), el('a', { href: '#pecas' }, 'Artefato, radiante ou item pronto'), el('h2', { class: 'pa-tit' }, 'Seus aprimoramentos'), pecas1.escolhidos(c)), el('div', {}, el('h2', {}, 'O que fazer com isso'), pecas1.agora(c)))); };
+  const marcar = c => { pecas1.seguir(c.id); return band(el('div', { class: 'p-marcar' }, el('div', {}, el('h2', {}, 'O que você tem'), pecas1.barra(WEB), el('a', { href: '#pecas' }, 'Artefato, radiante ou item pronto'), el('h2', { class: 'pa-tit' }, 'Seus aprimoramentos'), pecas1.escolhidos(c)), el('div', {}, el('h2', {}, 'O que fazer com isso'), pecas1.agora(c)))); };
   const resumo = c => [marcar(c), claro(el('div', { class: 'resumo' }, el('div', {}, el('h2', {}, 'Quando upar'), subir(c)), el('div', {}, el('h2', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, melhores(c, 8).map(aug))), el('div', {}, el('h2', {}, 'Artefatos'), ...(pecas(c).length ? pecas(c) : [vazio('A fonte não indica artefato para esta comp.')])), ...(emblemas(c).length ? [el('div', {}, el('h2', {}, 'Emblemas'), el('div', { class: 'augs1' }, emblemas(c)))] : [])))];
 
   // achar comp: consulta do guia a partir do que a pessoa escolhe. A resposta é a mesma antes ou durante a partida e não usa nada do jogo.
@@ -61,7 +61,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   if (S.comp) pecas1.seguir(S.comp);
   const plano1 = window.FaixaApp?.({ el });
   const estrela = c => { const b = btn('', () => { favoritar(c); pinta(); }), pinta = () => { const s = favoritas.includes(c.id); b.textContent = s ? 'Salva em Minhas comps' : 'Salvar comp'; b.setAttribute('aria-pressed', s); }; pinta(); return b; };
-  const botoes = c => [...(WEB ? [] : [btn('Usar no overlay', () => usar(c))]), estrela(c)];
+  const botoes = c => [...(WEB ? [] : [btn('Usar no overlay', () => usar(c))]), estrela(c), pecas1.novaTopo()];
 
   // painel da direita: o overlay na mão, em qualquer página
   const miniatura = m => el('span', { class: 'mini-tela m-' + m, 'aria-hidden': 'true' }, el('i'));

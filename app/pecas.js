@@ -25,7 +25,9 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const botao = (q, n) => el('button', { class: 'p-montar', 'aria-label': `${tenho.includes(n) ? 'Colocar' : 'Montar'} ${nomeItem(n)} em ${q}`, onclick: e => { e.preventDefault(); e.stopPropagation(); montarEm(q, n); } }, tenho.includes(n) ? 'Colocar' : 'Montar');
   const controles = () => [passado.length ? btn('Desfazer', desfazer, 'tab') : null];
   // Grande de propósito. Um clique sem querer se resolve no Desfazer, que continua ao lado.
-  const novaPartida = () => tenho.length || postos.length || augs.length ? btn([el('b', {}, 'Nova partida'), el('small', {}, 'Zera os itens e os aprimoramentos')], nova, 'acao p-nova') : null;
+  const novaPartida = () => tenho.length || postos.length || augs.length ? btn([el('b', {}, 'Nova partida'), el('small', {}, 'Zera itens e aprimoramentos')], nova, 'acao p-nova') : null;
+  // No topo da página da comp, ao lado de Salvar comp. Depois de zerar, o Desfazer fica no mesmo lugar.
+  const novaTopo = () => vivo(el('div', { class: 'p-novatopo' }), () => [novaPartida() || (passado.length ? btn([el('b', {}, 'Desfazer'), el('small', {}, 'Volta como estava antes')], desfazer, 'acao p-nova') : null)]);
 
   // Monta os 3 espaços de um campeão com o que foi marcado. Primeiro entra o que já está pronto, depois o que dá para fazer, depois o que falta.
   function montar(c, quem, marcado) {
@@ -69,8 +71,8 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const vivo = (no, f) => { const g = () => no.replaceChildren(...f().filter(Boolean)); g.no = no; ouvintes.add(g); g(); return no; };
   const quantos = n => tenho.filter(x => x === n).length;
   const jaTem = () => { if (!repetido) return null; const n = repetido, q = [...new Set(postos.filter(p => p.n === n).map(p => p.q))]; return el('div', { class: 'p-jatem', role: 'status' }, icone(n), el('span', {}, el('b', {}, nomeItem(n)), q.length ? ` já está em ${q.join(' e ')}.` : ' já está marcado. Clique no campeão que vai levar.'), btn('Tenho outro igual', () => somar(n, true), 'tab'), btn('Fechar', () => { repetido = ''; mudou(); }, 'tab')); };
-  const barra = () => vivo(el('div', { class: 'p-barra' }), () => [el('div', { class: 'p-comps', role: 'group', 'aria-label': 'Componentes que você tem' }, COMP.map(n => el('button', { 'aria-pressed': quantos(n) > 0, 'aria-label': `${nomeItem(n)}, ${quantos(n)}`, title: nomeItem(n) + '. Clique para somar, botão direito para tirar', onclick: () => somar(n), oncontextmenu: e => { e.preventDefault(); tirar(n); } }, icone(n), quantos(n) ? el('i', { class: 'qtd' }, quantos(n)) : null))),
-    tenho.length || postos.length || augs.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null, novaPartida()]);
+  const barra = (comNova = true) => vivo(el('div', { class: 'p-barra' }), () => [el('div', { class: 'p-comps', role: 'group', 'aria-label': 'Componentes que você tem' }, COMP.map(n => el('button', { 'aria-pressed': quantos(n) > 0, 'aria-label': `${nomeItem(n)}, ${quantos(n)}`, title: nomeItem(n) + '. Clique para somar, botão direito para tirar', onclick: () => somar(n), oncontextmenu: e => { e.preventDefault(); tirar(n); } }, icone(n), quantos(n) ? el('i', { class: 'qtd' }, quantos(n)) : null))),
+    tenho.length || postos.length || augs.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null, comNova ? novaPartida() : null]);
   // A mesma peça não é contada duas vezes: o carregador escolhe primeiro, depois o tanque, depois os outros.
   function rodada(c) {
     const ordemQ = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens)])].filter(q => q && normais(c, q).length), l = []; let sobra = [...tenho];
@@ -167,5 +169,5 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     return [band(el('h1', {}, 'Montar itens'), el('p', { class: 'nota' }, 'Marque componentes, artefatos, radiantes, emblemas e itens prontos. Clique de novo no componente para somar. Quando der para fazer um item, clique no campeão que vai levar: as peças saem daqui e o item ocupa a vaga dele.'), el('div', { class: 'filtros' }, sel, abas, q), grade, meus), claro(saida),
       band(el('p', { class: 'nota' }, 'Itens e artefatos por campeão vêm das fontes de cada comp. A mesma peça pode servir a mais de um campeão. Quem é o tanque, a ordem de prioridade e os radiantes por campeão são sugestão nossa. O guia não lê a partida: só usa o que você marca.'))];
   }
-  return { pagina, barra, agora, escolhidos, destacar, seguir };
+  return { pagina, barra, novaTopo, agora, escolhidos, destacar, seguir };
 };
