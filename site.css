@@ -160,3 +160,11 @@ footer{font-size:14px;color:var(--suave);border-top:1px solid var(--linha)}foote
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .volta{margin-bottom:22px}.heroi .volta{margin-bottom:auto;padding-bottom:22px}.volta .acao{display:inline-block;padding:8px 16px;font-weight:600}
+.presos:not(:empty){margin-top:26px}
+/* aba Campeões: a lista de um lado e, do outro, um espaço fixo com o que o campeão faz */
+.comheroi{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);gap:20px;align-items:start}.comheroi .pessoa.olhando{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.heroi-fixo{position:sticky;top:86px;max-height:calc(100vh - 100px);overflow:auto;padding:18px;background:var(--painel);border:1px solid var(--linha);border-top:3px solid var(--c,var(--linha))}
+.heroi-ficha.cheia{font-size:16px;gap:14px}.cheia .h-topo img{width:72px;height:72px}.cheia .h-topo b{font-size:25px}.cheia .h-topo span{font-size:15px}.cheia .h-topo small{font-size:14.5px}.cheia .h-faz>p{font-size:17px}.cheia .h-faz i{font-size:13.5px}.cheia .h-nome b{font-size:19px}.cheia .h-nome span{font-size:14px}.cheia .h-hab small{font-size:13.5px}.cheia .h-libera{font-size:15px}
+.heroi-pagina{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;font-size:17px}.heroi-pagina .h-hab{padding:0;border:0}.heroi-pagina .h-nome b{font-size:24px}.heroi-pagina .h-faz>p{font-size:18px}.heroi-pagina>div{display:grid;gap:16px}.heroi-pagina p{margin:0}
+@media(max-width:900px){.comheroi,.heroi-pagina{grid-template-columns:minmax(0,1fr)}.heroi-fixo{display:none}}
+.so-dedo{display:none}@media(hover:none){.so-mouse{display:none}.so-dedo{display:inline}}

@@ -89,3 +89,14 @@ h4>img{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 2px var(--c,tra
 .liberar b{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-size:15.5px;line-height:1.25}.liberar b i{font:700 11.5px/18px "Segoe UI",sans-serif;padding:0 6px;background:#ffd35c;color:#2a1c00;border-radius:3px}.liberar b .l-op{background:#ffffff2e;color:inherit}
 .liberar article p{margin:3px 0 0!important;padding:0!important;font-size:13.5px;line-height:1.35;max-width:none}.l-conta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}.l-conta small{font-size:12px;opacity:.8;margin-right:2px}.l-conta img{width:24px;height:24px;object-fit:cover;border:1.5px solid var(--c)}
 .vaga>.trava{width:clamp(12px,36%,18px);height:auto;aspect-ratio:1}.vaga>.trava svg{width:65%;height:65%}
+/* cartão do campeão: o que ele faz e a habilidade (ui/cartao.js) */
+.heroi-ficha{display:grid;gap:9px;font-size:14px;line-height:1.42;color:var(--ink);text-align:left}.heroi-ficha p{margin:0}.heroi-ficha>*{min-width:0}
+.h-topo{display:flex;gap:10px;align-items:center}.h-topo img{width:46px;height:46px;flex:none;object-fit:cover;border:2px solid var(--c);border-radius:7px}.h-topo b{display:block;font-size:17px;line-height:1.15}.h-topo span{display:block;color:var(--c);font-weight:600;font-size:13px}.h-topo small{display:block;color:var(--suave);font-size:12.5px;line-height:1.25}
+.h-faz{display:grid;gap:6px}.h-faz>p{font-weight:600}.h-faz>div{display:flex;flex-wrap:wrap;gap:4px}.h-faz i{font-style:normal;font-size:12px;font-weight:600;line-height:1;padding:4px 7px;border-radius:5px;background:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink)}
+.h-hab{display:grid;gap:5px;padding-top:8px;border-top:1px solid var(--linha)}.h-nome{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.h-nome b{font-size:15px}.h-nome span{color:#7cc8ff;font-size:12.5px;white-space:nowrap}.h-hab small{color:var(--suave);font-size:12px}
+.h-f{color:#ffb061;font-weight:600}.h-m{color:#8ecbff;font-weight:600}.h-v{color:#fff;font-weight:700}.h-s{color:#7fe29a;font-weight:600}
+.h-libera{padding:7px 9px;border-radius:6px;background:color-mix(in srgb,#ffc53d 15%,transparent);font-size:13px}.h-libera b{color:#ffd46e}
+.h-atr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}.h-atr div{padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent)}.h-atr dt{font-size:12px;color:var(--suave);line-height:1.2}.h-atr dd{margin:0;font-weight:700;font-size:16px}
+.heroi-cartao{background:color-mix(in srgb,var(--bg) 97%,#fff);border:1px solid var(--c);border-radius:10px;padding:12px;pointer-events:none}
+body>.heroi-cartao{position:fixed;z-index:9999;width:min(340px,calc(100vw - 16px));box-shadow:0 14px 40px #000b}.heroi-cartao.miudo{font-size:12px;gap:6px;padding:9px}
+a:has([data-heroi]),[data-heroi]{-webkit-touch-callout:none}

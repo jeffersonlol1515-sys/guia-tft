@@ -32,14 +32,15 @@ window.Nucleo = (() => {
   const comoLiberar = n => { const l = LIBERA[n]; return l && (l[0] ? `A partir do nível ${l[0]}. ` : '') + l[1].replace(/\{(.+?)\}/g, (_, t) => nomeTrait(t)) + '.'; };
   const trava = n => { if (!LIBERA[n]) return null; const s = el('span', { class: 'trava', title: `Precisa liberar ${n}. ${comoLiberar(n)}` }); s.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 018 0v2h1v8H3V7zm2 0h4V5a2 2 0 00-4 0z" fill="currentColor" fill-rule="evenodd"/></svg>'; return s; };
   // Quem precisa ser liberado nesta comp, do mais barato ao mais caro. As peças de troca vêm no fim, como opcionais.
-  function liberar(c) {
-    const time = [...new Set(porNivel(c).flatMap(x => x.us.map(u => u.nome)))], ordena = l => l.filter(n => LIBERA[n] && porNome.has(n)).sort((a, b) => porNome.get(a).custo - porNome.get(b).custo);
+  const liberar = c => liberarDe([...new Set(porNivel(c).flatMap(x => x.us.map(u => u.nome)))], (c.flex || []).map(f => f.entra));
+  function liberarDe(time, trocas = []) {
+    const ordena = l => l.filter(n => LIBERA[n] && porNome.has(n)).sort((a, b) => porNome.get(a).custo - porNome.get(b).custo);
     const conta = n => { const [, , ts = [], cs = []] = LIBERA[n]; return time.filter(q => q !== n && (cs.includes(q) || porNome.get(q).traits.some(t => ts.includes(t)))).concat(cs.filter(q => !time.includes(q) && porNome.has(q))); };
-    return [...ordena(time).map(n => [n, false]), ...ordena([...new Set((c.flex || []).map(f => f.entra))].filter(n => !time.includes(n))).map(n => [n, true])].map(([nome, opcional]) => ({ nome, opcional, nivel: LIBERA[nome][0], conta: conta(nome) }));
+    return [...ordena(time).map(n => [n, false]), ...ordena([...new Set(trocas)].filter(n => !time.includes(n))).map(n => [n, true])].map(([nome, opcional]) => ({ nome, opcional, nivel: LIBERA[nome][0], conta: conta(nome) }));
   }
-  const quemLiberar = c => { const l = liberar(c); return l.length ? el('div', { class: 'liberar' }, l.map(x => el('article', { class: x.opcional ? 'opcional' : '', 'data-libera': x.nome, style: '--c:' + cor(x.nome) }, el('div', { class: 'l-foto' }, retrato(x.nome), trava(x.nome)), el('div', {}, el('b', {}, x.nome, x.nivel ? el('i', {}, 'Nv ' + x.nivel + '+') : null, x.opcional ? el('i', { class: 'l-op' }, 'Opcional') : null), el('p', {}, comoLiberar(x.nome).replace(/^A partir do nível \d+\. /, '')),
+  const quemLiberar = c => cartoesLiberar(liberar(c)), cartoesLiberar = l => { return l.length ? el('div', { class: 'liberar' }, l.map(x => el('article', { class: x.opcional ? 'opcional' : '', 'data-libera': x.nome, style: '--c:' + cor(x.nome) }, el('div', { class: 'l-foto' }, retrato(x.nome), trava(x.nome)), el('div', {}, el('b', {}, x.nome, x.nivel ? el('i', {}, 'Nv ' + x.nivel + '+') : null, x.opcional ? el('i', { class: 'l-op' }, 'Opcional') : null), el('p', {}, comoLiberar(x.nome).replace(/^A partir do nível \d+\. /, '')),
     x.conta.length ? el('div', { class: 'l-conta' }, el('small', {}, 'Contam na comp:'), x.conta.slice(0, 8).map(q => { const r = retrato(q) || el('span', {}); r.title = q; r.alt = q; r.style.setProperty('--c', cor(q)); return r; })) : null)))) : null; };
-  const retrato = n => icones.campeoes[n] ? el('img', { src: url(icones.campeoes[n]), alt: '', loading: 'lazy' }) : null;
+  const retrato = n => icones.campeoes[n] ? el('img', { src: url(icones.campeoes[n]), alt: '', loading: 'lazy', 'data-heroi': n }) : null;
   const face = n => [retrato(n) || el('span', {}), el('em', {}, curto(n))];
   function tabuleiro(unidades, aoClicar, comp) {
     const mapa = new Map(unidades.map(u => [u.linha + ',' + u.coluna, u])), t = el('div', { class: 'tabuleiro' });
@@ -141,6 +142,7 @@ window.Nucleo = (() => {
   for (const c of T.comps) for (const f of ['early', 'mid']) c.fases[f] = lugar(c, c.fases[f]);
   // Time de cada nível. O guia traz o early (4), o mid (6) e o final. Os níveis do meio são sugestão nossa: quem já está no time fica, depois entra quem leva item, depois o mais barato.
   function porNivel(c) {
+    if (c.prontos) return c.prontos;
     const { early, mid, final: fim } = c.fases, custo = u => porNome.get(u.nome).custo, leva = u => !!c.itens[u.nome]?.length, tem = (l, u) => l.some(x => x.nome === u.nome);
     const preso = (u, q) => (LIBERA[u.nome]?.[0] || 0) > q, parte = (alvo, antes, q) => [...alvo].sort((a, b) => preso(a, q) - preso(b, q) || tem(antes, b) - tem(antes, a) || leva(b) - leva(a) || custo(a) - custo(b)).slice(0, q), l = [{ n: early.length, us: early }];
     for (let n = early.length + 1; n < mid.length; n++) l.push({ n, us: lugar(c, parte(mid, l.at(-1).us, n)), nossa: true });
@@ -150,11 +152,23 @@ window.Nucleo = (() => {
     for (const n of Object.keys(c.niveis).map(Number).sort((a, b) => a - b)) if (n > fim.length) l.push({ n, us: fim, final: true, casas: true, sobra: true });
     return l.map(x => ({ ...x, quando: c.niveis[x.n] || '' }));
   }
+  // Versão da pessoa: ela muda o time de um nível no overlay, e fica guardado por comp em 'o-meus' = { id: { niveis: { n: [campeões] }, leva: [nomes] } }.
+  // Nada é sugerido a partir disso. Sem mudança, devolve a comp do guia.
+  const lerMeus = () => { try { const m = JSON.parse(localStorage.getItem('o-meus')); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+  const itensDe = n => { const c = T.comps.filter(c => c.itens[n]?.length).sort((a, b) => 'SABCD'.indexOf(a.tier || 'D') - 'SABCD'.indexOf(b.tier || 'D'))[0]; return c ? c.itens[n].slice(0, 3) : []; };
+  function minha(c) {
+    const m = c && lerMeus()[c.id], ns = m?.niveis || {}, certo = us => Array.isArray(us) && us.length && us.every(u => porNome.has(u?.nome) && u.linha >= 1 && u.linha <= 4 && u.coluna >= 1 && u.coluna <= 7); if (!c || !Object.values(ns).some(certo)) return c;
+    const l = porNivel(c), fim = c.fases.final.length, topo = Math.max(0, ...Object.keys(ns).map(Number).filter(n => n >= fim && certo(ns[n])));
+    const prontos = l.map(x => certo(ns[x.n]) ? { n: x.n, quando: x.quando, us: ns[x.n], meu: true, ...(topo ? { final: x.n >= topo } : {}) } : topo && x.n > topo ? { ...x, us: ns[topo], meu: true, final: true, sobra: false } : topo ? { ...x, final: false } : x);
+    const final = topo ? ns[topo] : c.fases.final, itens = { ...c.itens }; for (const n of Array.isArray(m.leva) ? m.leva : []) if (!itens[n]?.length && itensDe(n).length) itens[n] = itensDe(n);
+    const com = [...new Set(final.map(u => u.nome))].filter(n => T.codigos[n]).slice(0, 10);
+    return { ...c, guia: c, prontos, itens, fases: { ...c.fases, final }, ...(topo ? { codigo: '02' + com.map(n => T.codigos[n]).join('').padEnd(30, '0') + 'TFTSet' + T.set } : {}) };
+  }
   const noNivel = (c, nv) => { const l = porNivel(c); return nv ? l.filter(x => x.n <= nv).pop() || l[0] : l.find(x => x.final); };
   // O tabuleiro com um botão por nível.
   const mapa = (c, nv, mudar) => { const x = noNivel(c, nv); return [el('div', { class: 'nvs', role: 'group', 'aria-label': 'Nível' }, porNivel(c).map(y => el('button', { type: 'button', 'aria-pressed': y.n === x.n, title: y.final ? 'Time final' : 'Time do nível ' + y.n, onclick: () => mudar(y.n) }, el('b', {}, 'Nv ' + y.n), el('small', {}, y.quando || (y.final ? 'Final' : ' '))))),
-    tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
+    tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.meu ? 'Time alterado por você.' : x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { LIBERA, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
+  return { LIBERA, minha, lerMeus, itensDe, liberarDe, cartoesLiberar, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

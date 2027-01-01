@@ -68,9 +68,9 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   const modos = () => el('div', { class: 'modos', role: 'group', 'aria-label': 'Formato do overlay' }, Object.entries(MODOS).map(([k, [n, d]]) => el('button', { title: d, 'aria-pressed': S.modo === k, onclick: () => J?.modo(k) }, miniatura(k), n)));
   const liga = () => btn(S.visivel ? 'Esconder overlay' : 'Abrir overlay', () => J?.mostrar(!S.visivel), S.visivel ? 'acao' : 'marcar', { class: (S.visivel ? 'acao' : 'marcar') + ' largo' });
   function doca() {
-    const c = ativa();
+    const c = Nucleo.minha(ativa());
     $('doca').replaceChildren(el('div', { class: 'd-topo' }, el('b', {}, 'Overlay'), el('span', { class: 'luz' + (S.visivel ? ' on' : '') }, S.visivel ? 'Na tela' : 'Escondido')),
-      ...(c ? [el('a', { class: 'd-comp', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.estilo))] : [el('div', { class: 'd-vazio' }, el('p', {}, 'Escolha uma comp para levar ao jogo.'), el('a', { class: 'acao', href: '#comps' }, 'Ver as comps'))]),
+      ...(c ? [el('a', { class: 'd-comp', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.guia ? 'Alterada por você no overlay' : c.estilo))] : [el('div', { class: 'd-vazio' }, el('p', {}, 'Escolha uma comp para levar ao jogo.'), el('a', { class: 'acao', href: '#comps' }, 'Ver as comps'))]),
       liga(), modos(),
       ...(c ? [...Nucleo.mapa(c, nv, n => { nv = n; doca(); }), ...(Nucleo.liberar(c).length ? [el('h3', {}, 'Campeões para liberar'), Nucleo.quemLiberar(c)] : []),
         el('h3', {}, 'O que você tem'), pecas1.barra(), el('h3', {}, 'Seus aprimoramentos'), pecas1.escolhidos(c), pecas1.agora(c), el('h3', {}, 'Quando upar'), subir(c), el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, melhores(c, 6).map(aug)), ...(pecas(c).length ? [el('h3', {}, 'Artefatos'), ...pecas(c)] : []),
@@ -178,6 +178,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
     else if (Date.now() - procurou > HORA) { procurou = Date.now(); J.conferir(); }
   };
   if (J?.aplicar) setInterval(sozinho, 5000);
+  addEventListener('storage', e => { if (e.key === 'o-meus') doca(); });
   J?.aoEstadoApp(s => { const antes = S; S = { ...S, ...s }; try { localStorage.setItem('o-icone', String(S.icone !== false)); } catch {} if (S.comp && S.comp !== antes.comp) { pecas1.seguir(S.comp); if (location.hash === '#pecas') desenhar(); } doca(); situacao(); if (location.hash === '#jogo' && ['visivel', 'modo', 'comp'].some(k => antes[k] !== S[k])) desenhar(); });
   situacao();
   if (S.telas) { const vistas = ler('telas', 0); if (vistas && vistas < S.telas) avisar('App atualizado.'); guardar('telas', S.telas); }
