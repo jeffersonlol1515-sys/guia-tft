@@ -1,0 +1,21 @@
+/* selo no cartaz e na capa da comp */
+.cartaz>.selo{position:absolute;top:0;left:0;min-width:46px;height:46px;font:800 25px/46px Saira,"Segoe UI",sans-serif;border-radius:0 0 22px 0;corner-shape:bevel;z-index:2}
+.heroi h1 .selo{font:800 .62em/1.5 Saira,"Segoe UI",sans-serif;height:auto;min-width:1.5em;border-radius:0 10px;corner-shape:bevel;vertical-align:.14em;margin-right:.35em}
+.comselo>.selo{box-shadow:0 0 0 2px #0b0920}
+.especiais{grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}.especiais+.nota,.augs+.nota{margin-top:18px}
+.peca,.aug{font-size:15px}.peca .ico{--ico:38px}.aug img{width:42px;height:42px}
+.augs{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px}.raridade>div{gap:12px;margin-top:14px}
+/* página de tiers */
+.abatier{margin:22px auto!important}.band:has(.escada) .filtros{align-items:center}.filtros p{margin:0}
+.escada{display:grid;gap:12px}
+.degrau{display:grid;grid-template-columns:84px minmax(0,1fr);background:linear-gradient(100deg,color-mix(in srgb,var(--t) 26%,transparent),color-mix(in srgb,var(--painel) 70%,transparent) 42%);border-radius:0 20px;corner-shape:bevel;overflow:hidden}
+.degrau>h2{margin:0!important;display:grid;place-items:center;background:var(--t);color:#0b0920;font-size:44px;font-weight:800}
+.degrau>div{padding:14px;align-content:center}.degrau>div>.nota{margin:0;grid-column:1/-1}
+.pecas{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.degrau-item{display:grid;justify-items:center;align-content:start;gap:7px;padding:9px 4px;font-size:13px;line-height:1.2;text-align:center;border-radius:0 9px;corner-shape:bevel;overflow-wrap:anywhere}
+.degrau-item>img:not(.ico),.explica .topo2>img:not(.ico),.aug img{border-radius:0 9px;corner-shape:bevel}
+.degrau-item img,.degrau-item .ico{width:48px;height:48px;object-fit:contain}
+.degrau-item:hover{background:color-mix(in srgb,var(--t) 22%,transparent)}.degrau-item[aria-pressed=true]{background:var(--t);color:#0b0920;font-weight:600}
+.comdetalhe{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.explica{position:sticky;top:90px}.explica .topo2{align-items:center}.explica .topo2>img{width:64px;height:64px;object-fit:contain}.explica h2{margin:0 0 6px;font-size:24px}.explica h3{margin-top:18px}.uso1{margin:5px 0}
+@media(max-width:900px){.comdetalhe{grid-template-columns:minmax(0,1fr)}.explica{position:static;order:-1}.degrau{grid-template-columns:50px minmax(0,1fr)}.degrau>h2{font-size:28px}.degrau>div{padding:9px}.pecas{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}

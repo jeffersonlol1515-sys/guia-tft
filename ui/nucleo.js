@@ -10,7 +10,7 @@ window.Nucleo = (() => {
     e.append(...filhos.flat().filter(x => x != null)); return e;
   };
   const cor = n => `var(--c${porNome.get(n)?.custo ?? 1})`;
-  const nomeItem = n => nomes[n] || n, nomeTrait = t => (window.TFT_TRAITS || {})[t] || t;
+  const nomeItem = n => nomes[n] || (n.endsWith(' Emblem') ? 'Emblema de ' + nomeTrait(n.slice(0, -7)) : n), nomeTrait = t => (window.TFT_TRAITS || {})[t] || t;
   function calcularTraits(unidades) {
     const cont = {};
     for (const n of new Set(unidades)) for (const t of porNome.get(n)?.traits ?? []) cont[t] = (cont[t] || 0) + 1;
@@ -40,11 +40,27 @@ window.Nucleo = (() => {
   }
   const icTrait = t => icones.traits?.[t] ? el('img', { class: 'ict', src: url(icones.traits[t]), alt: '' }) : null;
   const traits = us => el('ul', { class: 'traits' }, calcularTraits(us).map(t => el('li', { class: t.ativo ? 'on' : '' }, icTrait(t.nome), `${t.total}${!t.ativo && t.proximo ? '/' + t.proximo : ''} ${nomeTrait(t.nome)}`)));
+  const iconeAug = k => icones.augs?.[k] ? url(icones.augs[k]) : '';
   const item = n => el('span', {}, icones.itens[n] ? el('img', { src: url(icones.itens[n]), alt: '' }) : null, nomeItem(n));
+  // Letras S a D: opinião dos sites em T.tiers.fontes, fixas por patch. Dados antigos podem não ter tiers, então tudo aqui aceita a falta.
+  const LETRAS = ['S', 'A', 'B', 'C', 'D'], RARIDADES = { prata: 'Prata', ouro: 'Ouro', prismatico: 'Prismático' };
+  const letras = new Map(Object.values(T.tiers?.itens || {}).flatMap(g => LETRAS.flatMap(l => (g[l] || []).map(n => [n, l]))));
+  const letraAug = new Map(Object.values(T.aprimoramentos || {}).flatMap(g => LETRAS.flatMap(l => (g[l] || []).map(k => [k, l]))));
+  const selo = l => l ? el('i', { class: 'selo t' + l, title: 'Tier ' + l }, l) : null;
   const receita = new Map(T.itens.map(i => [i.nome, i]));
-  const dica = n => { const i = receita.get(n); return i ? `${nomeItem(n)} = ${i.receita.map(nomeItem).join(' + ')}. ${i.efeito}` : nomeItem(n); };
-  const icone = n => icones.itens[n] ? el('img', { class: 'ico', src: url(icones.itens[n]), alt: nomeItem(n), title: dica(n) }) : el('span', { class: 'ico', title: dica(n) }, nomeItem(n).slice(0, 3));
-  const comReceita = n => el('div', { class: 'feito' }, icone(n), el('div', {}, el('b', {}, nomeItem(n)), el('div', { class: 'partes' }, receita.get(n).receita.map(icone))));
+  const dica = n => { const i = receita.get(n); return (i ? `${nomeItem(n)} = ${i.receita.map(nomeItem).join(' + ')}. ${i.efeito}` : nomeItem(n)) + (letras.get(n) ? ` (tier ${letras.get(n)})` : ''); };
+  const icone = n => !icones.itens[n] && n.endsWith(' Emblem') && icones.traits?.[n.slice(0, -7)] ? el('img', { class: 'ico', src: url(icones.traits[n.slice(0, -7)]), alt: nomeItem(n), title: dica(n) }) : icones.itens[n] ? el('img', { class: 'ico', src: url(icones.itens[n]), alt: nomeItem(n), title: dica(n) }) : el('span', { class: 'ico', title: dica(n) }, nomeItem(n).slice(0, 3));
+  const comSelo = n => el('span', { class: 'comselo' }, icone(n), selo(letras.get(n)));
+  // Artefatos, radiantes e emblemas para quando a pessoa tiver um. Lista fixa por comp: não descobre nem pergunta o que caiu.
+  const peca = (n, extra) => el('div', { class: 'peca' }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), extra ? el('small', {}, extra) : null));
+  const grupo = (t, l) => l?.length ? el('div', { class: 'grupo' }, el('small', {}, t), l.map(n => peca(n))) : null;
+  const especiais = c => c.especiais ? el('div', { class: 'especiais' },
+    c.emblemas?.length ? el('article', { class: 'kit emblemas' }, el('h4', {}, 'Emblemas'), el('div', { class: 'grupo' }, c.emblemas.map(e => peca(e.nome, [e.quem ? 'Em ' + e.quem : e.sobe ? 'Em quem não tem a trait' : 'Em qualquer campeão', e.sobe ? `chega a ${e.sobe} na formação final` : ''].filter(Boolean).join(', '))))) : null,
+    Object.entries(c.especiais).map(([n, g]) => el('article', { class: 'kit', style: '--c:' + cor(n) }, el('h4', {}, retrato(n), n), el('div', { class: 'duplo' }, grupo('Artefatos', g.artefatos), grupo('Radiantes', g.radiantes))))) : null;
+  const nomeAug = k => (window.TFT_AUGS || {})[k] || k, textoAug = k => (window.TFT_AUGS_TEXTO || {})[k] || '';
+  const aug = k => el('div', { class: 'aug', title: textoAug(k) }, el('span', { class: 'comselo' }, iconeAug(k) ? el('img', { src: iconeAug(k), alt: '', loading: 'lazy' }) : null, selo(letraAug.get(k))), el('b', {}, nomeAug(k)));
+  const aprimoramentos = c => el('div', { class: 'augs' }, Object.entries(RARIDADES).map(([r, n]) => c.aprimoramentos?.[r]?.length ? el('section', { class: 'raridade ' + r }, el('h4', {}, n), el('div', {}, c.aprimoramentos[r].map(aug))) : null));
+  const comReceita = n => el('div', { class: 'feito' }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), el('div', { class: 'partes' }, receita.get(n).receita.map(icone))));
   const itens = c => el('div', { class: 'kits' }, Object.entries(c.itens).map(([n, l]) => el('article', { class: 'kit', style: '--c:' + cor(n) },
     el('h4', {}, retrato(n), n), el('div', { class: 'principais' }, l.map(comReceita)),
     c.alternativas[n] ? el('div', { class: 'alt' }, el('small', {}, 'Também serve'), el('div', { class: 'linha' }, c.alternativas[n].map(comReceita))) : null)));
@@ -66,7 +82,6 @@ window.Nucleo = (() => {
   const niveis = c => el('div', { class: 'niveis' }, Object.entries(c.niveis).map(([n, e]) => el('div', {}, el('b', {}, 'Nv ' + n), e)));
   const plano = c => el('ol', { class: 'plano' }, c.plano.map(p => el('li', {}, p)));
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
-  const iconeAug = k => icones.augs?.[k] ? url(icones.augs[k]) : '';
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
+  return { LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
 })();
