@@ -1,7 +1,7 @@
 // Faz o papel da janela do app dentro da simulação.
 {
 const f = {}, ouvir = c => g => f[c] = g, manda = (c, v) => parent.postMessage({ guiaApp: c, v }, '*');
-window.janela = { inicial: 'ahri-jazz', modo: v => manda('modo', v), comp: v => manda('comp', v), ajustar: v => manda('ajustar', v), fechar: () => manda('fechar'), copiar: async t => { await navigator.clipboard.writeText(t); return true; },
+window.janela = { inicial: 'ahri-jazz', modo: v => manda('modo', v), comp: v => manda('comp', v), ajustar: v => manda('ajustar', v), guia: () => {}, esconder: () => manda('fechar'), copiar: async t => { await navigator.clipboard.writeText(t); return true; },
   aoTravar: ouvir('travado'), aoModo: ouvir('modo'), aoEstado: ouvir('estado'), aoMarcar: ouvir('marcar'), aoAjustar: ouvir('ajuste') };
 addEventListener('message', e => { if (e.source === parent && e.data?.guia) f[e.data.guia]?.(e.data.v); });
 addEventListener('load', () => manda('pronto'));

@@ -8,7 +8,7 @@ const rosto = n => { const r = retrato(n) || el('span', {}, n); r.style.setPrope
 const usa = n => T.comps.filter(c => c.fases.final.some(u => u.nome === n));
 const vazio = t => el('p', { class: 'nota' }, t);
 // Arte oficial do set, um arquivo por campeão (scripts/buscar-arte.py). Se faltar, entra a arte menor do Data Dragon.
-const foto = n => `arte/${slug(n)}.webp`, artes = c => `url("${foto(c.carregador)}")${arte(c.carregador) ? ',' + splash(c) : ''}`;
+const foto = n => `${window.RAIZ_SITE || ''}arte/${slug(n)}.webp`, artes = c => `url("${foto(c.carregador)}")${arte(c.carregador) ? ',' + splash(c) : ''}`;
 const pintura = (n, p) => el('img', { src: foto(n), onerror: e => { if (!e.target.src.endsWith(arte(n))) e.target.src = arte(n); }, ...p });
 const fortes = c => Nucleo.calcularTraits(c.fases.final.map(u => u.nome)).filter(t => t.ativo && T.traits[t.nome]).slice(0, 3);
 const cartaz = c => el('a', { class: 'cartaz', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)};${luzes(c.id)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.estilo), el('div', { class: 'forca' }, fortes(c).map(t => el('span', {}, icTrait(t.nome), `${t.total} ${nomeTrait(t.nome)}`))), el('div', { class: 'rostos' }, c.fases.final.map(u => rosto(u.nome))));
@@ -25,6 +25,7 @@ let fase = 'final', sair = null;
 $('legal').textContent = AVISO;
 $('links').append(...[['about', 'About (English)'], ['termos', 'Termos de uso'], ['privacidade', 'Privacidade']].map(([k, n]) => el('a', { href: '#' + k }, n)));
 if (window.GUIA_APP?.publico) delete PAG.ideia;
+let extra = null; // páginas e botões a mais da janela do app (app/app.js)
 
 const chips = (nome, l) => { const g = el('div', { class: 'chips', role: 'group', 'aria-label': nome }, l.map(([v, n], i) => el('button', { class: 'tab', 'aria-pressed': !i, onclick: e => { g.value = v; g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); g.dispatchEvent(new Event('input')); } }, n))); g.value = ''; return g; };
 function filtravel(filtros, grade, lista, desenha, nada) {
@@ -66,7 +67,8 @@ function comps(id) {
   const us = c.fases[fase], irmas = c.grupo ? T.comps.filter(x => x.grupo === c.grupo) : [c], ajuda = vazio('O botão copia o código da comp. No TFT, abra o Planejador de Equipe, cole a equipe e ligue os lembretes na partida.');
   return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
       el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
-      el('button', { class: 'acao', onclick: () => { salvar(daComp(c, fase)); location.hash = 'montador'; } }, 'Abrir no planejador'))),
+      el('button', { class: 'acao', onclick: () => { salvar(daComp(c, fase)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
+    ...(extra?.resumo(c) || []),
     ...(c.condicao ? [claro(el('div', { class: 'muda' }, c.condicao.aprimoramento ? el('img', { src: Nucleo.iconeAug(c.condicao.aprimoramento), alt: '' }) : null, el('div', {}, el('h2', {}, c.condicao.aprimoramento ? `Jogue só com o aprimoramento “${Nucleo.nomeCondicao(c)}”` : 'Jogue só se tiver ' + Nucleo.nomeCondicao(c)), el('p', {}, c.condicao.aprimoramento ? Nucleo.textoAug(c.condicao.aprimoramento) : ''), c.condicao.aprimoramento ? el('p', { class: 'nota' }, 'O tabuleiro e os itens abaixo já são os da comp com esse aprimoramento.') : null)))] : []),
     ...(irmas.length > 1 ? [band(el('h2', {}, 'Variações desta comp'), el('nav', { class: 'vizinhas' }, irmas.map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, selo(x.tier), ' ' + x.nome)))) ] : []),
     band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, el('div', { class: 'tabs' }, Object.entries(FASES).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === fase, onclick: () => { fase = k; desenhar(); } }, n))), tabuleiro(us, null, c), traits(us.map(u => u.nome))),
@@ -90,18 +92,18 @@ function campeoes(id) {
   const q = el('input', { type: 'search', placeholder: 'Nome', 'aria-label': 'Nome', id: 'q' }), cu = opcoes('custo', 'Custo', [['', 'Todo custo'], ...[1, 2, 3, 4, 5, 7].map(n => [n, 'Custo ' + n])]), t = opcoes('trait', 'Trait', [['', 'Toda trait'], ...todasTraits.map(x => [x, nomeTrait(x)])]);
   return [band(el('h1', { style: 'margin-bottom:22px' }, `${T.campeoes.length} campeões do Set ${T.set}`), ...filtravel([q, cu, t], el('div', { class: 'gente' }), () => T.campeoes.filter(x => limpo(x.nome).includes(limpo(q.value)) && (!cu.value || x.custo == cu.value) && (!t.value || x.traits.includes(t.value))), pessoa, 'Nenhum campeão encontrado. Tente outro nome ou limpe os filtros.'))];
 }
-function pagItens() {
+function pagItens(id) {
   const C = T.componentes.slice(0, 8), det = el('div', { class: 'ficha detalhe' }), acha = (a, b) => T.itens.find(i => (i.receita[0] === a && i.receita[1] === b) || (i.receita[0] === b && i.receita[1] === a));
   const ver = (i, b) => { document.querySelectorAll('.receitas [aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', false)); b?.setAttribute('aria-pressed', true);
     const quem = T.comps.flatMap(c => Object.keys(c.itens).filter(n => c.itens[n].includes(i.nome) || c.alternativas[n]?.includes(i.nome)).map(n => [n, c]));
     det.replaceChildren(el('div', { class: 'topo2' }, icone(i.nome), el('div', {}, el('h2', { style: 'margin:0' }, nomeItem(i.nome)), el('div', { class: 'partes' }, i.receita.map(icone)))), el('p', {}, i.efeito + '.'), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), el('h3', {}, 'Quem usa nas comps'), quem.length ? el('div', {}, quem.map(([n, c]) => el('p', { style: 'margin:4px 0' }, el('a', { href: '#comps-' + c.id }, `${n} em ${c.nome}`)))) : vazio('Nenhuma comp do guia usa este item.')); };
   const tab = el('table', { class: 'receitas' }, el('tr', {}, el('th'), C.map(c => el('th', { scope: 'col' }, icone(c)))), C.map(a => el('tr', {}, el('th', { scope: 'row' }, icone(a)), C.map(b => { const i = acha(a, b); return el('td', {}, el('button', { 'aria-label': nomeItem(i.nome), onclick: e => ver(i, e.currentTarget) }, icone(i.nome))); }))));
-  ver(T.itens.find(i => i.nome === 'Infinity Edge'));
+  ver(T.itens.find(i => slug(i.nome) === id) || T.itens.find(i => i.nome === 'Infinity Edge'));
   return [band(el('h1', {}, 'O que cada componente vira'), el('p', { class: 'nota', style: 'margin-bottom:20px' }, 'Cruze uma linha com uma coluna. Clique no item para ver o efeito e quem usa.'), el('div', { class: 'dupla' }, el('div', { class: 'rola' }, tab), det)),
     claro(el('h2', {}, 'Itens de tamanho de time'), el('div', { class: 'trio' }, T.itens.filter(i => i.receita.every(r => !C.includes(r))).map(i => el('div', { class: 'ficha' }, item(i.nome), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), i.efeito))))];
 }
-const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map((t, k) => el('div', { class: 'ficha', style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
-  claro(el('h2', {}, 'Traits de um campeão só'), el('div', { class: 'tr' }, todasTraits.filter(t => !T.traits[t]).map((t, k) => el('div', { class: 'ficha', style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome))))))))];
+const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map((t, k) => el('div', { class: 'ficha', id: 't-' + slug(t), style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
+  claro(el('h2', {}, 'Traits de um campeão só'), el('div', { class: 'tr' }, todasTraits.filter(t => !T.traits[t]).map((t, k) => el('div', { class: 'ficha', id: 't-' + slug(t), style: '--k:' + k }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome))))))))];
 
 // planejador
 const itemOk = new Map(T.itens.map(i => [i.nome, i])), LUVAS = "Thief's Gloves", junto = s => limpo(s).replace(/ /g, '');
@@ -187,7 +189,7 @@ function montador(cod) {
     const nomes = [...new Set(time.map(x => x.nome))]; sin.replaceChildren(...(nomes.length ? [traits(nomes)] : []));
     const com = nomes.filter(n => T.codigos[n]), faltam = nomes.filter(n => !T.codigos[n]), vao = com.slice(0, 10), cod = '02' + vao.map(n => T.codigos[n]).join('').padEnd(30, '0') + 'TFTSet' + T.set;
     acoes.replaceChildren(el('span', { class: 'conta1' }, el('b', {}, time.length), time.length === 1 ? ' campeão' : ' campeões'),
-      bt('Copiar para o TFT', e => copiar(cod, e.currentTarget, aviso, 'Código copiado'), !vao.length, 'marcar'), bt('Copiar link', e => copiar(location.href.split('#')[0] + '#montador-' + paraLink(time), e.currentTarget, aviso, 'Link copiado'), !time.length),
+      bt('Copiar para o TFT', e => copiar(cod, e.currentTarget, aviso, 'Código copiado'), !vao.length, 'marcar'), bt('Copiar link', e => copiar((extra ? extra.site : location.href.split('#')[0]) + '#montador-' + paraLink(time), e.currentTarget, aviso, 'Link copiado'), !time.length), ...(extra ? [bt('Salvar', e => { extra.salvarTime(time, paraLink(time)); e.currentTarget.textContent = 'Salvo'; }, !time.length)] : []),
       bt('Espelhar', () => { salvar(time.map(x => ({ ...x, coluna: 8 - x.coluna }))); foco = foco && [foco[0], 8 - foco[1]]; atualizar(); }, !time.length), bt('Desfazer', () => { time = JSON.parse(antes.pop()); guardar('time', time); foco = null; atualizar(); }, !antes.length), bt('Limpar', () => { salvar([]); foco = null; atualizar(); }, !time.length));
     aviso.textContent = recado || [faltam.length ? `O código vai sem ${faltam.join(' e ')}, que ainda não tem número conhecido no TFT.` : '', com.length > 10 ? `O TFT aceita 10 campeões. Ficam de fora: ${com.slice(10).join(', ')}.` : ''].filter(Boolean).join(' '); recado = '';
     marcar();
@@ -210,7 +212,7 @@ function baixar() {
   return [band(el('h1', {}, 'Guia TFT para Windows'), el('p', {}, `Versão ${G.versao}${G.mb ? `, ${G.mb} MB` : ''}. Windows 10 ou 11, 64 bits.`),
       el('div', { class: 'botoes' }, G.download ? el('a', { class: 'marcar', href: G.download }, 'Baixar para Windows') : el('button', { class: 'marcar', disabled: '' }, 'Download ainda não aberto')),
       G.download ? null : vazio('O download abre depois que a Riot analisar o app.'), G.sha256 ? el('p', { class: 'nota sha' }, 'SHA-256 do arquivo: ' + G.sha256) : null),
-    claro(el('div', { class: 'tresp' }, lista('Como instalar', ['Extraia o zip em uma pasta sua.', 'Abra o arquivo Guia TFT.exe.', 'O Windows pode avisar que não conhece o app, porque ele ainda não tem assinatura digital.', 'No TFT, use o modo Janela sem bordas.']),
+    claro(el('div', { class: 'tresp' }, lista('Como instalar', ['Abra o instalador e siga os passos.', 'O Guia TFT entra na Área de Trabalho, no menu Iniciar e na lista de programas do Windows, de onde você desinstala quando quiser.', 'O Windows pode avisar que não conhece o app, porque ele ainda não tem assinatura digital.', 'No TFT, use o modo Janela sem bordas.']),
       el('div', { class: 'ficha' }, el('h3', {}, 'Como ele se atualiza'), el('p', {}, 'Comps, itens e ícones novos chegam sozinhos. O app confere ao abrir e a cada 6 horas, sem reinstalar.'), el('p', {}, 'Quando sai uma versão nova do próprio app, aparece um botão para baixar.')),
       el('div', { class: 'ficha' }, el('h3', {}, 'O que ele não faz'), el('p', {}, 'Não lê a memória do jogo, não joga por você e não rastreia adversários.')))),
     band(el('h2', {}, 'Atualizações do guia'), el('p', { class: 'nota' }, `Dados do patch ${T.patch}, de ${dia(T.atualizado)}.`), el('ul', { class: 'novas' }, T.novidades.map(n => el('li', {}, el('b', {}, `${dia(n.data)}, patch ${n.patch}`), el('span', {}, n.texto)))))];
@@ -232,18 +234,20 @@ const termos = () => [...texto('Termos de uso',
   ['Riot Games', AVISO]), band(CONTATO())];
 const privacidade = () => [...texto('Privacidade',
   ['', 'O Guia TFT não pede cadastro, não pede sua conta da Riot e não tem anúncios nem ferramentas de análise de visitas.'],
-  ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. Nada disso é enviado para nós.'],
+  ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. No app, também as comps salvas e o diário que você escreve. Nada disso é enviado para nós.'],
   ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados novos no nosso site ao abrir e a cada 6 horas.'],
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
-const ideia = () => paginaIdeia({ el, band, claro }, f => { sair = f; });
+const PAGINAS = { inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, baixar, about, termos, privacidade, ideia: () => paginaIdeia({ el, band, claro }, f => { sair = f; }) };
+extra = window.AppGuia?.({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, retrato, rosto, pintura, artes, luzes, palco3d, cartaz, vazio, dia, opcoes, desenhar: () => desenhar() });
+if (extra) { for (const k of ['simulacao', 'ideia', 'baixar']) delete PAG[k]; Object.assign(PAG, extra.nomes); Object.assign(PAGINAS, extra.paginas); Object.assign(LUZ, extra.luzes); }
 function desenhar() {
   const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || ['about', 'termos', 'privacidade'].includes(p) ? p : 'inicio', foc = document.activeElement?.id;
   sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
-  $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
-  $('pagina').replaceChildren(...{ inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, ideia, baixar, about, termos, privacidade }[pag](r.join('-')));
+  if (extra) extra.nav(pag); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
+  $('pagina').replaceChildren(...PAGINAS[pag](r.join('-')));
   document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
   const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;
   if (foc) $(foc)?.focus({ preventScroll: true });
 }
-addEventListener('hashchange', () => { desenhar(); scrollTo(0, 0); }); desenhar();
+addEventListener('hashchange', () => { desenhar(); scrollTo(0, 0); $('pagina').scrollTo(0, 0); }); desenhar();
 }

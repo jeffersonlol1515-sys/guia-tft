@@ -1,1 +1,1 @@
-window.GUIA_APP={"download":"","versao":"0.7.0","publico":true,"mb":171,"sha256":"c129684caeb4f4529a2c97abc57db691d0d7c145ba026a4b88106913d483a449"};
+window.GUIA_APP={"download":"","versao":"0.8.0","publico":true,"mb":134,"sha256":"4bb1290c9371cc2b418db3eb280ea6060fe1ba5246a8dd2cfe49998967a362d9"};

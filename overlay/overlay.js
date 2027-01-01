@@ -1,12 +1,12 @@
 {
 const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, trocas, nomeCondicao, textoAug, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
-const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', aprimoramentos: 'Aprimoramentos', plano: 'Plano' }, ids = window.TFT_IDS || {};
+const ABAS = { plano: 'Resumo', time: 'Time', itens: 'Itens', componentes: 'Componentes', aprimoramentos: 'Aprimoramentos' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
-let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'time', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
+let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'plano', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
 $('patch').textContent = `Set ${T.set} · ${T.patch}`;
 const botoes = (o, atual, f, cls = '') => el('div', { class: 'tabs ' + cls }, Object.entries(o).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === atual, onclick: () => { f(k); desenhar(); } }, n)));
-const avisar = () => window.janela?.comp(comp ? { ids: comp.fases.final.map(u => ids[u.nome]).filter(Boolean), carregador: ids[comp.carregador] } : null);
+const avisar = () => window.janela?.comp(comp ? { id: comp.id, ids: comp.fases.final.map(u => ids[u.nome]).filter(Boolean), carregador: ids[comp.carregador] } : null);
 const ir = m => { if (window.janela) window.janela.modo(m); else trocar(m); };
 function escolher(c) { comp = c; ajuda = false; gravar('comp', c?.id); avisar(); desenhar(); if (modo === 'painel') $('corpo').scrollTop = 0; }
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
@@ -33,6 +33,13 @@ const passos = () => el('div', { class: 'ajuda', role: 'status' }, el('b', {}, c
   el('ol', {}, ['Abra o Planejador de Equipe e escolha Colar Equipe (Paste Team).', 'Ligue os lembretes na partida (In Game Reminders).', 'O TFT marca na loja os campeões desta comp.'].map(t => el('li', {}, t))),
   el('b', {}, 'Moldura ao vivo do Guia TFT'), el('div', {}, ESTADO[estado]), el('button', { id: 'ajustar', onclick: () => window.janela?.ajustar(true) }, 'Ver molduras e ajustar à loja'));
 const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, el('h1', {}, selo(comp.tier), comp.nome), el('p', {}, comp.estilo), el('button', { class: 'marcar', id: 'marcar', onclick: marcar }, 'Marcar na loja'));
+// O essencial da comp em uma tela. É fixo por comp: não muda com a partida.
+function essencial(c) {
+  const ordem = k => 'SABCD'.indexOf(Nucleo.letraAug.get(k) || 'D'), augs = Object.values(c.aprimoramentos || {}).flat().sort((a, b) => ordem(a) - ordem(b)).slice(0, 7), esp = Object.entries(c.especiais || {}).filter(([, g]) => g.artefatos?.length).sort(([a], [b]) => (b === c.carregador) - (a === c.carregador)).slice(0, 3);
+  const linha = (q, l) => { const r = retrato(q) || el('span', {}, q); r.style.setProperty('--c', cor(q)); r.title = q; return el('div', { class: 'par' }, r, el('span', {}, l.slice(0, 4).map(Nucleo.comSelo))); };
+  return [...(augs.length ? [el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, augs.map(k => el('span', { class: 'comselo', title: `${Nucleo.nomeAug(k)}: ${textoAug(k)}` }, el('img', { src: Nucleo.iconeAug(k), alt: Nucleo.nomeAug(k) }), selo(Nucleo.letraAug.get(k)))))] : []),
+    ...(esp.length ? [el('h3', {}, 'Artefatos'), ...esp.map(([q, g]) => linha(q, g.artefatos))] : []), ...(c.emblemas?.length ? [el('h3', {}, 'Emblemas'), el('div', { class: 'augs1' }, c.emblemas.slice(0, 6).map(e => Nucleo.comSelo(e.nome)))] : [])];
+}
 const P = {
   time: () => { const us = comp.fases[fase], vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
     ...(comp.condicao ? [el('p', { class: 'condicao' }, el('b', {}, 'Só com ' + nomeCondicao(comp)), comp.condicao.aprimoramento ? ' ' + textoAug(comp.condicao.aprimoramento) : '')] : []),
@@ -40,7 +47,7 @@ const P = {
   itens: () => [itens(comp), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()],
   aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
   componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],
-  plano: () => [niveis(comp), plano(comp), ...(comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : []), el('p', { class: 'aviso' }, AVISO)]
+  plano: () => [el('h3', {}, 'Quando upar'), niveis(comp), ...essencial(comp), el('h3', {}, 'Plano de jogo'), plano(comp), ...(comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : []), el('p', { class: 'aviso' }, AVISO)]
 };
 const fonte = () => T.tiers ? el('p', { class: 'aviso' }, `Tiers: opinião de ${T.tiers.fontes.principal.nome}, patch ${T.tiers.patch}. Não são estatística.`) : '';
 const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); });
@@ -61,15 +68,15 @@ function faixa(c) {
 }
 function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
-  const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }));
-  const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' })) : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }));
-  return modo === 'faixa' ? [el('div', { class: 'nome' + (c.nome.split(' ').some(p => p.length > 11) ? ' longo' : '') }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
+  const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }), 'Abrir');
+  const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' }), 'Pílula') : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }), 'Faixa'), some = el('button', { class: 'solta', title: 'Esconder (Ctrl+Shift+O)', onclick: () => window.janela?.esconder?.() }, el('i', { class: 'ic es' }), 'Esconder');
+  return modo === 'faixa' ? [el('div', { class: 'nome' + (c.nome.split(' ').some(p => p.length > 11) ? ' longo' : '') }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', { class: 'nomes' }, abrir, outro, some)] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some)];
 }
 function desenhar() {
   const pequeno = modo === 'pilula' || modo === 'faixa', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
   document.body.dataset.modo = modo;
   document.querySelector('header').hidden = $('corpo').hidden = $('rodape').hidden = pequeno; $('mini').hidden = !pequeno;
-  $('voltar').hidden = !comp || modo === 'ampliado'; $('ampliar').title = modo === 'ampliado' ? 'Reduzir (Ctrl+Shift+E)' : 'Ampliar (Ctrl+Shift+E)';
+  $('voltar').hidden = !comp || modo === 'ampliado'; $('ampliar').lastChild.textContent = modo === 'ampliado' ? 'Reduzir' : 'Ampliar';
   if (pequeno) return $('mini').replaceChildren(...mini());
   $('corpo').replaceChildren(...conteudo()); $('corpo').scrollTop = topo; if (modo === 'ampliado') [...$('corpo').children].forEach((e, i) => e.scrollTop = rol[i] || 0);
 }
@@ -78,7 +85,8 @@ $('voltar').onclick = () => escolher(null);
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir === 'ampliado' && modo === 'ampliado' ? 'painel' : b.dataset.ir));
 const op = v => { document.body.style.setProperty('--op', v / 100); gravar('op', v); };
 $('op').value = ler('op', 94); op($('op').value); $('op').oninput = e => op(e.target.value);
-$('fechar').onclick = () => window.janela?.fechar();
+$('esconder').onclick = () => window.janela?.esconder?.(); $('guia').onclick = () => window.janela?.guia?.();
+window.janela?.aoEscolher?.(id => { const c = T.comps.find(x => x.id === id); if (c && c !== comp) escolher(c); });
 window.janela?.aoTravar(v => document.body.classList.toggle('travado', v));
 window.janela?.aoModo(trocar);
 window.janela?.aoEstado(e => { estado = e; if (ajuda) desenhar(); });

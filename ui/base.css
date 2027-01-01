@@ -74,3 +74,6 @@ h4>img{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 2px var(--c,tra
 .raridade{--r:#c3ced6}.raridade.ouro{--r:#f2c14e}.raridade.prismatico{--r:#d9a2ff}.raridade h4{color:var(--r);padding-bottom:6px;border-bottom:2px solid var(--r)}
 .raridade>div{display:grid;gap:9px;margin-top:10px}.aug{display:flex;align-items:center;gap:12px;font-size:13.5px;line-height:1.2}.aug b{font-weight:600}.aug img{width:36px;height:36px;object-fit:contain;display:block}
 .trocas{display:grid;gap:7px;margin-top:8px}.troca{display:flex;align-items:center;gap:8px;font-size:14px}.troca img{width:32px;height:32px;border-radius:5px;border:2px solid var(--c)}.troca small{color:var(--suave)}
+/* essencial da comp: ícones com a letra, usado no overlay e no app */
+.augs1{display:flex;flex-wrap:wrap;gap:10px}.augs1 img{width:36px;height:36px;object-fit:contain;display:block}.augs1 .ico{--ico:36px}
+.par{display:flex;align-items:center;gap:12px;margin:7px 0}.par>img{width:38px;height:38px;border:2px solid var(--c);border-radius:5px}.par>span{display:flex;gap:10px;--ico:32px}

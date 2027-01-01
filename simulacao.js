@@ -3,8 +3,8 @@ window.Simulacao = function () {
   const { T, el, cor, arte, tabuleiro } = Nucleo, ids = window.TFT_IDS || {}, L = 1600, A = 900;
   const CHANCE = [15, 20, 32, 30, 3]; // nível 8, só para o exemplo
   let comp = T.comps[0], loja = [], ouro = 54, modo = 'painel', painel = { x: 1184, y: 66 }, visto = true, naSala = [];
-  const TAM = { pilula: [236, 54], faixa: [780, 124], painel: [400, 640], ampliado: [1180, 690] };
-  const over = el('iframe', { id: 'foverlay', src: 'overlay/overlay.html?v=4f4e45263f', title: 'Overlay do Guia TFT' }), marca = el('iframe', { id: 'fmarca', src: 'overlay/marcador.html?v=c45f8e92f4', title: 'Molduras na loja', tabindex: -1 });
+  const TAM = { pilula: [322, 54], faixa: [824, 124], painel: [400, 640], ampliado: [1180, 690] };
+  const over = el('iframe', { id: 'foverlay', src: 'overlay/overlay.html?v=2ed5c00820', title: 'Overlay do Guia TFT' }), marca = el('iframe', { id: 'fmarca', src: 'overlay/marcador.html?v=426d46b795', title: 'Molduras na loja', tabindex: -1 });
   const vitrine = el('div', { class: 'vitrine' }), campo = el('div', { class: 'campo' }), saldo = el('div', { class: 'ouro' }), aviso = el('p', { class: 'nota', role: 'status' });
   const manda = (f, canal, v) => f.contentWindow?.postMessage({ guia: canal, v }, '*');
   const sorteia = () => { let r = Math.random() * 100, k = 0; while (r >= CHANCE[k]) r -= CHANCE[k++]; const l = T.campeoes.filter(c => c.custo === k + 1); return l[Math.random() * l.length | 0].nome; };
