@@ -64,6 +64,13 @@ window.Nucleo = (() => {
   const aug = k => el('div', { class: 'aug', title: textoAug(k) }, el('span', { class: 'comselo' }, iconeAug(k) ? el('img', { src: iconeAug(k), alt: '', loading: 'lazy' }) : null, selo(letraAug.get(k))), el('b', {}, nomeAug(k)));
   const aprimoramentos = c => el('div', { class: 'augs' }, Object.entries(RARIDADES).map(([r, n]) => c.aprimoramentos?.[r]?.length ? el('section', { class: 'raridade ' + r }, el('h4', {}, n), el('div', {}, c.aprimoramentos[r].map(aug))) : null));
   const comReceita = n => el('div', { class: 'feito' }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), el('div', { class: 'partes' }, receita.get(n).receita.map(icone))));
+  // Carregador e tanque principais. O carregador vem da fonte. O tanque é regra nossa: quem leva mais itens de defesa na comp.
+  const DEFESA = new Set(['Gargoyle Stoneplate', "Warmog's Armor", 'Crownguard', 'Spirit Visage', "Protector's Vow", 'Steadfast Heart', 'Sunfire Cape', 'Evenshroud', 'Bramble Vest', "Dragon's Claw"]);
+  const tanque = c => Object.entries(c.itens).filter(([q]) => q !== c.carregador).map(([q, l]) => [q, l.filter(i => DEFESA.has(i)).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const normais = (c, q) => [...new Set([...(c.itens[q] || []), ...(c.alternativas[q] || [])])].filter(i => i !== "Thief's Gloves");
+  // Trios fixos: cada artefato indicado pela fonte com os dois primeiros itens da lista do campeão.
+  const trios = (c, q) => (c.especiais?.[q]?.artefatos || []).map(a => [a, ...normais(c, q).slice(0, 2)]);
+  const comArtefato = c => [[c.carregador, 'Carregador'], [tanque(c), 'Tanque']].filter(([q]) => q && trios(c, q).length).map(([q, p]) => el('div', { class: 'trios' }, el('div', { class: 'trio-quem', style: '--c:' + cor(q) }, retrato(q), el('b', {}, q), el('small', {}, p)), trios(c, q).slice(0, 4).map(t => el('div', { class: 'trio1' }, t.flatMap((n, i) => [i ? el('i', {}, '+') : null, comSelo(n)])))));
   const itens = c => el('div', { class: 'kits' }, Object.entries(c.itens).map(([n, l]) => el('article', { class: 'kit', style: '--c:' + cor(n) },
     el('h4', {}, retrato(n), n), el('div', { class: 'principais' }, l.map(comReceita)),
     c.alternativas[n] ? el('div', { class: 'alt' }, el('small', {}, 'Também serve'), el('div', { class: 'linha' }, c.alternativas[n].map(comReceita))) : null)));
@@ -86,5 +93,5 @@ window.Nucleo = (() => {
   const plano = c => el('ol', { class: 'plano' }, c.plano.map(p => el('li', {}, p)));
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
+  return { tanque, normais, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
 })();

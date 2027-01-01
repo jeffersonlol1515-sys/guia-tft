@@ -77,3 +77,4 @@ h4>img{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 2px var(--c,tra
 /* essencial da comp: ícones com a letra, usado no overlay e no app */
 .augs1{display:flex;flex-wrap:wrap;gap:10px}.augs1 img{width:36px;height:36px;object-fit:contain;display:block}.augs1 .ico{--ico:36px}
 .quemusa{display:flex;align-items:center;gap:12px;margin:7px 0}.quemusa>img{width:38px;height:38px;border:2px solid var(--c);border-radius:5px}.quemusa>span{display:flex;gap:10px;--ico:32px}
+.trios{margin:8px 0 14px}.trio-quem{display:flex;align-items:center;gap:9px;margin-bottom:6px}.trio-quem img{width:32px;height:32px;border:2px solid var(--c);border-radius:5px}.trio-quem small{color:var(--suave)}.trio1{display:inline-flex;align-items:center;gap:7px;background:var(--painel);border-radius:7px;padding:6px 12px 8px 8px;margin:0 6px 6px 0;--ico:32px}.trio1 i{font-style:normal;color:var(--suave)}
