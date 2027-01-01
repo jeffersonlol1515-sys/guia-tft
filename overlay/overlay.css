@@ -56,3 +56,6 @@ body.travado::before{animation:none;background:var(--coral)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #nova{width:auto;padding:0 10px;font-size:13px;font-weight:700;background:var(--coral);color:#240804}#nova[hidden]{display:none}
+.cartaz .selo{position:static;font-size:13px;line-height:20px;height:20px;min-width:20px;vertical-align:2px;margin-right:7px;text-shadow:none}.heroi h1 .selo{font-size:17px;line-height:25px;height:25px;min-width:25px;vertical-align:4px;margin-right:8px;text-shadow:none}
+.especiais,.augs{grid-template-columns:minmax(0,1fr)}.peca .ico{--ico:28px}.aug img{width:30px;height:30px}.tab{padding-inline:5px}
+[data-modo=ampliado] .heroi h1 .selo{font-size:20px;line-height:30px;height:30px;min-width:30px}

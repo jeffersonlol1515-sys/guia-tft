@@ -1,7 +1,7 @@
 {
-const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
+const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
-const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', plano: 'Plano' }, ids = window.TFT_IDS || {};
+const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', aprimoramentos: 'Aprimoramentos', plano: 'Plano' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
 let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'time', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
 $('patch').textContent = `Set ${T.set} · ${T.patch}`;
@@ -17,7 +17,7 @@ function lista() {
   const upd = () => {
     busca = q.value; estilo = s.value;
     const r = T.comps.filter(c => c.estilo.startsWith(estilo) && limpo(c.nome + ' ' + c.fases.final.map(u => u.nome).join(' ')).includes(limpo(busca)));
-    caixa.replaceChildren(...(r.length ? r.map(c => el('button', { class: 'cartaz', 'data-comp': c.id, 'aria-pressed': c === comp, style: '--s:' + splash(c), onclick: () => escolher(c) }, el('b', {}, c.nome), el('small', {}, c.estilo),
+    caixa.replaceChildren(...(r.length ? r.map(c => el('button', { class: 'cartaz', 'data-comp': c.id, 'aria-pressed': c === comp, style: '--s:' + splash(c), onclick: () => escolher(c) }, el('b', {}, selo(c.tier), c.nome), el('small', {}, c.estilo),
       el('div', { class: 'rostos' }, c.fases.final.map(u => { const f = retrato(u.nome) || el('span', {}, u.nome); f.style.setProperty('--c', cor(u.nome)); f.title = u.nome; return f; })))) : [el('p', { class: 'nota' }, 'Nenhuma comp encontrada.')]));
   };
   q.oninput = s.oninput = upd; upd();
@@ -31,13 +31,15 @@ async function marcar() {
 const passos = () => el('div', { class: 'ajuda', role: 'status' }, el('b', {}, copiou ? 'Marcar pelo TFT: código copiado' : 'Não consegui copiar. Copie este código: ' + comp.codigo),
   el('ol', {}, ['Abra o Planejador de Equipe e escolha Colar Equipe (Paste Team).', 'Ligue os lembretes na partida (In Game Reminders).', 'O TFT marca na loja os campeões desta comp.'].map(t => el('li', {}, t))),
   el('b', {}, 'Moldura ao vivo do Guia TFT'), el('div', {}, ESTADO[estado]), el('button', { id: 'ajustar', onclick: () => window.janela?.ajustar(true) }, 'Ver molduras e ajustar à loja'));
-const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, el('h1', {}, comp.nome), el('p', {}, comp.estilo), el('button', { class: 'marcar', id: 'marcar', onclick: marcar }, 'Marcar na loja'));
+const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, el('h1', {}, selo(comp.tier), comp.nome), el('p', {}, comp.estilo), el('button', { class: 'marcar', id: 'marcar', onclick: marcar }, 'Marcar na loja'));
 const P = {
   time: () => { const us = comp.fases[fase]; return [botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), el('h3', {}, 'Campeões para comprar'), loja(comp), el('h3', {}, 'Posicionamento final'), el('p', {}, comp.posicionamento)]; },
-  itens: () => [itens(comp)],
+  itens: () => [itens(comp), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()],
+  aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
   componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],
   plano: () => [niveis(comp), plano(comp), ...(comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : []), el('p', { class: 'aviso' }, AVISO)]
 };
+const fonte = () => T.tiers ? el('p', { class: 'aviso' }, `Tiers: opinião de ${T.tiers.fontes.principal.nome}, patch ${T.tiers.patch}. Não são estatística.`) : '';
 const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); });
 function conteudo() {
   if (modo === 'ampliado') {
