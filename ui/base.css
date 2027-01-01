@@ -1,0 +1,63 @@
+:root{color-scheme:dark;--bg:#06282d;--painel:#0b383e;--casa:#124a51;--linha:#23636a;--ink:#f1fbf9;--suave:#a9cdca;--coral:#ff6b57;--c1:#a9b8bb;--c2:#4fcf8b;--c3:#54aef5;--c4:#e67be0;--c5:#ffc53d;--c7:#ff6b57}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.tab{padding:8px 14px;border-radius:6px;color:var(--suave);font-weight:600}
+.tab[aria-pressed=true]{background:var(--coral);color:#240804}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabuleiro{display:grid;gap:4%;row-gap:0;width:100%}
+.fila{display:grid;grid-template-columns:repeat(7,1fr);gap:1.2%;padding-right:6.6%;margin-bottom:-1.6%}
+.fila.par{padding-right:0;padding-left:6.6%}
+.casa{aspect-ratio:.88;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--casa);display:grid;place-items:center;padding:0;width:100%;position:relative}
+.casa.cheia{background:var(--c)}
+.casa.cheia>span,.casa.cheia>img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);clip-path:inherit;object-fit:cover;background:#092226;display:grid;place-items:center;text-align:center;font-weight:700;line-height:1;font-size:var(--fs,12px);overflow:hidden;padding:0 2px}
+.traits{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.traits li{padding:2px 9px;border-radius:4px;background:var(--casa);color:var(--suave);font-size:14px}
+.traits li.on{background:var(--ink);color:#06282d;font-weight:600}
+.itens{margin:0;padding:0;list-style:none}
+.itens li{padding:8px 0;border-top:1px solid var(--linha)}
+.itens b{color:var(--c)}
+.itens .i{display:flex;flex-wrap:wrap;gap:3px 12px;color:var(--ink);font-size:14px}
+.itens img{width:22px;height:22px;vertical-align:-6px;border-radius:3px;margin-right:4px}
+.niveis{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:center;gap:3px}
+.niveis div{background:var(--casa);padding:6px 2px;border-radius:4px;font-size:13px}
+.niveis b{display:block;font-size:17px}
+ol.plano{margin:0;padding-left:20px}ol.plano li{margin:6px 0}
+.nota{color:var(--suave)}
+.casa em{position:absolute;bottom:17%;left:3px;right:3px;font-style:normal;font-weight:700;font-size:var(--fs,12px);line-height:1.25;text-align:center;background:#092226e0;color:var(--ink);overflow:hidden;white-space:nowrap}
+/* identidade: petróleo, borda prismática e cores de custo */
+:root{--prisma:linear-gradient(100deg,#ff6b57,#ffc53d 28%,#5fe3b0 55%,#54aef5 78%,#e67be0)}
+h4{margin:0;font:700 17px "Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;color:var(--c,var(--ink));display:flex;align-items:center;gap:8px}
+h4>img{width:32px;height:32px;border-radius:5px;box-shadow:0 0 0 2px var(--c,transparent)}
+.ico{width:var(--ico,30px);height:var(--ico,30px);border-radius:4px;display:inline-grid;place-items:center;font-size:10px;background:#092226;flex:none}
+.vaga{position:relative}.vaga .casa{filter:none}
+.mini{position:absolute;left:0;right:0;bottom:-3%;display:flex;justify-content:center;gap:1px;z-index:2}
+.mini .ico{width:28%;height:auto;aspect-ratio:1;border-radius:2px;box-shadow:0 0 0 1px #04181b}
+.vaga:has(.mini) em{bottom:27%}
+.estrelas{position:absolute;top:-6%;left:0;right:0;text-align:center;z-index:2;font-style:normal;color:#ffd968;font-size:calc(var(--fs,12px)*1.05);line-height:1;text-shadow:0 0 3px #000,0 1px 1px #000}
+.kits{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.kit{background:var(--painel);border-radius:8px;padding:11px;border:1px solid var(--linha)}
+.principais,.linha{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.feito{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.15}.feito>.ico{--ico:36px}.feito b{font-weight:600}
+.partes{display:flex;gap:3px;margin-top:4px}.partes .ico{--ico:17px;border-radius:3px}
+.alt{margin-top:10px;padding-top:8px;border-top:1px dashed var(--linha)}.alt small{color:var(--suave)}.alt .linha{margin-top:5px}.alt .feito>.ico{--ico:26px}
+.comps-tab{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+.compo{background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:10px}.compo h4 .ico{--ico:28px}
+.uso{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:13px;color:var(--suave)}.uso.bom{color:var(--ink);font-weight:600}
+.conta{display:flex;align-items:center;gap:5px}.conta .ico{--ico:24px}.uso .txt{flex:1;line-height:1.15}
+.quem{display:flex;gap:3px}.quem img{width:24px;height:24px;border-radius:50%}
+.loja{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
+.carta{position:relative;background:#092226;border-radius:5px;overflow:hidden;border:2px solid var(--c)}
+.carta img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.carta b{display:block;text-align:center;font-size:10.5px;line-height:1.5;white-space:nowrap;overflow:hidden}
+.carta i{position:absolute;top:0;right:0;background:var(--c);color:#06282d;font:700 11px/16px "Segoe UI",sans-serif;min-width:16px;text-align:center;border-radius:0 0 0 5px}
+.marcar{background:var(--prisma);color:#06282d;font-weight:700;border-radius:7px;padding:10px 14px;min-height:42px}
+.marcar:hover{filter:brightness(1.08)}
+.feito{flex-direction:column;gap:5px;hyphens:auto;overflow-wrap:break-word}.kit .feito>div{width:100%}
+.traits li{display:inline-flex;align-items:center;gap:5px}.ict{width:17px;height:17px;object-fit:contain}.on .ict{filter:invert(1) hue-rotate(180deg) brightness(.35)}
+@property --g{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gira{to{--g:360deg}}

@@ -1,0 +1,74 @@
+{
+const { T, el, cor, retrato, tabuleiro, traits, itens, componentes, splash, loja, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
+const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
+const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', plano: 'Plano' }, ids = window.TFT_IDS || {};
+const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
+let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'time', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
+$('patch').textContent = `Set ${T.set} · ${T.patch}`;
+const botoes = (o, atual, f, cls = '') => el('div', { class: 'tabs ' + cls }, Object.entries(o).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === atual, onclick: () => { f(k); desenhar(); } }, n)));
+const avisar = () => window.janela?.comp(comp ? { ids: comp.fases.final.map(u => ids[u.nome]).filter(Boolean), carregador: ids[comp.carregador] } : null);
+const ir = m => { if (window.janela) window.janela.modo(m); else trocar(m); };
+function escolher(c) { comp = c; ajuda = false; gravar('comp', c?.id); avisar(); desenhar(); if (modo === 'painel') $('corpo').scrollTop = 0; }
+const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
+const ESTILOS = { 'Reroll': 'Reroll', 'Nível 8': 'Nível 8 e 9' };
+function lista() {
+  const caixa = el('div'), q = el('input', { id: 'q', type: 'search', placeholder: 'Comp ou campeão', 'aria-label': 'Comp ou campeão', value: busca });
+  const s = el('select', { id: 'estilo', 'aria-label': 'Estilo' }, el('option', { value: '' }, 'Todo estilo'), Object.entries(ESTILOS).map(([v, n]) => el('option', { value: v }, n))); s.value = estilo;
+  const upd = () => {
+    busca = q.value; estilo = s.value;
+    const r = T.comps.filter(c => c.estilo.startsWith(estilo) && limpo(c.nome + ' ' + c.fases.final.map(u => u.nome).join(' ')).includes(limpo(busca)));
+    caixa.replaceChildren(...(r.length ? r.map(c => el('button', { class: 'cartaz', 'data-comp': c.id, 'aria-pressed': c === comp, style: '--s:' + splash(c), onclick: () => escolher(c) }, el('b', {}, c.nome), el('small', {}, c.estilo),
+      el('div', { class: 'rostos' }, c.fases.final.map(u => { const f = retrato(u.nome) || el('span', {}, u.nome); f.style.setProperty('--c', cor(u.nome)); f.title = u.nome; return f; })))) : [el('p', { class: 'nota' }, 'Nenhuma comp encontrada.')]));
+  };
+  q.oninput = s.oninput = upd; upd();
+  return el('div', {}, el('div', { class: 'busca' }, q, s), caixa);
+}
+async function marcar() {
+  if (ajuda) { ajuda = false; return desenhar(); }
+  try { copiou = window.janela ? await window.janela.copiar(comp.codigo) : (await navigator.clipboard.writeText(comp.codigo), true); } catch { copiou = false; }
+  ajuda = true; desenhar();
+}
+const passos = () => el('div', { class: 'ajuda', role: 'status' }, el('b', {}, copiou ? 'Marcar pelo TFT: código copiado' : 'Não consegui copiar. Copie este código: ' + comp.codigo),
+  el('ol', {}, ['Abra o Planejador de Equipe e escolha Colar Equipe (Paste Team).', 'Ligue os lembretes na partida (In Game Reminders).', 'O TFT marca na loja os campeões desta comp.'].map(t => el('li', {}, t))),
+  el('b', {}, 'Moldura ao vivo do Guia TFT'), el('div', {}, ESTADO[estado]), el('button', { id: 'ajustar', onclick: () => window.janela?.ajustar(true) }, 'Ver molduras e ajustar à loja'));
+const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, el('h1', {}, comp.nome), el('p', {}, comp.estilo), el('button', { class: 'marcar', id: 'marcar', onclick: marcar }, 'Marcar na loja'));
+const P = {
+  time: () => { const us = comp.fases[fase]; return [botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), el('h3', {}, 'Campeões para comprar'), loja(comp), el('h3', {}, 'Posicionamento final'), el('p', {}, comp.posicionamento)]; },
+  itens: () => [itens(comp)],
+  componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],
+  plano: () => [niveis(comp), plano(comp), ...(comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : []), el('p', { class: 'aviso' }, AVISO)]
+};
+const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); });
+function conteudo() {
+  if (modo === 'ampliado') {
+    const c = comp || (comp = T.comps[0]), { time, ...resto } = ABAS;
+    return [lista(), el('div', {}, heroi(), ajuda ? passos() : '', ...P.time()), el('div', {}, abas(resto), ...P[resto[aba] ? aba : 'itens']())];
+  }
+  return comp ? [heroi(), ajuda ? passos() : '', abas(ABAS), ...P[aba]()] : [lista(), el('p', { class: 'aviso' }, AVISO)];
+}
+function mini() {
+  const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
+  const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }));
+  const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' })) : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }));
+  return modo === 'faixa' ? [el('div', { class: 'nome' }, c.nome), loja(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
+}
+function desenhar() {
+  const pequeno = modo === 'pilula' || modo === 'faixa', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
+  document.body.dataset.modo = modo;
+  document.querySelector('header').hidden = $('corpo').hidden = $('rodape').hidden = pequeno; $('mini').hidden = !pequeno;
+  $('voltar').hidden = !comp || modo === 'ampliado'; $('ampliar').title = modo === 'ampliado' ? 'Reduzir (Ctrl+Shift+E)' : 'Ampliar (Ctrl+Shift+E)';
+  if (pequeno) return $('mini').replaceChildren(...mini());
+  $('corpo').replaceChildren(...conteudo()); $('corpo').scrollTop = topo; if (modo === 'ampliado') [...$('corpo').children].forEach((e, i) => e.scrollTop = rol[i] || 0);
+}
+function trocar(m) { if (m === modo) return; modo = m; desenhar(); avisar(); }
+$('voltar').onclick = () => escolher(null);
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir === 'ampliado' && modo === 'ampliado' ? 'painel' : b.dataset.ir));
+const op = v => { document.body.style.setProperty('--op', v / 100); gravar('op', v); };
+$('op').value = ler('op', 94); op($('op').value); $('op').oninput = e => op(e.target.value);
+$('fechar').onclick = () => window.janela?.fechar();
+window.janela?.aoTravar(v => document.body.classList.toggle('travado', v));
+window.janela?.aoModo(trocar);
+window.janela?.aoEstado(e => { estado = e; if (ajuda) desenhar(); });
+window.janela?.aoVersao?.(v => { const b = $('nova'); b.textContent = 'Baixar ' + v; b.title = 'Saiu uma versão nova do app'; b.hidden = false; b.onclick = () => window.janela.baixar(); });
+avisar(); desenhar();
+}

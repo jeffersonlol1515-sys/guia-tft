@@ -1,0 +1,15 @@
+@property --g{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gira{to{--g:360deg}}
+@keyframes entra{from{transform:scale(1.08);opacity:0}}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:600 13px "Segoe UI",sans-serif;color:#f1fbf9}
+#casas{display:grid;grid-template-columns:repeat(5,1fr);gap:.9%;height:100%}
+#casas i{font-style:normal;white-space:nowrap;border-radius:7px;position:relative;visibility:hidden}
+#casas i.on{visibility:visible;animation:entra .18s ease-out}
+#casas i.on::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(from var(--g),#5fe3b0,#54aef5,#f1fbf9,#5fe3b0);animation:gira 2.6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#casas i.carregador::before{padding:5px;background:conic-gradient(from var(--g),#ff6b57,#ffc53d,#fff,#e67be0,#ff6b57)}
+#casas i.on::after{content:"Comp";position:absolute;left:50%;top:0;transform:translateX(-50%);background:#5fe3b0;color:#04242a;padding:0 9px 1px;border-radius:0 0 7px 7px;font-size:12px}
+#casas i.carregador::after{content:"★ Carregador";background:#ffc53d}
+#ajuste:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;-webkit-app-region:drag;background:#06282d66;outline:2px dashed #ff6b57;outline-offset:-2px}
+#ajuste span{background:#06282d;padding:6px 12px;border-radius:6px}
+#ajuste button{-webkit-app-region:no-drag;font:inherit;border:0;border-radius:6px;padding:7px 16px;background:#ff6b57;color:#240804;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
