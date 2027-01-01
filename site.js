@@ -64,10 +64,14 @@ function inicio() {
       porta('montador', 'qiyana-evelynn', 'Planejador', 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.'), porta('baixar', 'jax-seraphine', 'App para Windows', 'O mesmo guia no seu computador e por cima do jogo.' + (window.GUIA_APP?.download ? '' : ' O download abre depois da análise da Riot.'))))];
 }
 
+// A última comp aberta fica guardada: o menu Comps volta nela, e o botão Voltar leva de onde a pessoa veio ou para a lista.
+let ultima = ler('ultima', ''), volta = '#comps', paginaAntes = '', peloMenu = false;
+const menuComps = pag => pag !== 'comps' && T.comps.some(c => c.id === ultima) ? { href: '#comps-' + ultima, onclick: () => { peloMenu = true; } } : { href: '#comps' };
+const voltar = h => el('div', { class: 'volta' }, el('a', { class: 'acao', href: h }, '← Voltar'));
 function comps(id) {
   const c = T.comps.find(x => x.id === id); if (!c) return [band(el('h1', { style: 'margin-bottom:22px' }, `Comps do patch ${T.patch}`), ...mapa())];
   const nivel1 = Nucleo.noNivel(c, nv), us = nivel1.us, irmas = c.grupo ? T.comps.filter(x => x.grupo === c.grupo) : [c], ajuda = vazio('O botão copia o código da comp. No TFT, abra o Planejador de Equipe, cole a equipe e ligue os lembretes na partida.');
-  return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
+  return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, voltar(volta), el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
       el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
       el('button', { class: 'acao', onclick: () => { salvar(daComp(c, us, nivel1.final)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
     ...(extra?.resumo?.(c) || []),
@@ -88,7 +92,7 @@ function campeoes(id) {
   const c = T.campeoes.find(x => slug(x.nome) === id);
   if (c) {
     const l = usa(c.nome), it = [...new Set(l.flatMap(x => [...(x.itens[c.nome] || []), ...(x.alternativas[c.nome] || [])]))];
-    return [claro(el('div', { class: 'perfil', style: '--c:' + cor(c.nome) }, pintura(c.nome, { alt: c.nome }), el('div', {}, el('h1', {}, c.nome), el('p', {}, `Custo ${c.custo}`), traits([c.nome]), it.length ? el('div', {}, el('h3', { style: 'margin-top:20px' }, 'Itens usados nas comps'), el('div', { class: 'bolsa' }, it.map(icone))) : null, ...[['artefatos', 'Artefatos bons nele'], ['radiantes', 'Radiantes bons nele']].map(([g, t]) => { const r = [...new Set(l.flatMap(x => x.especiais?.[c.nome]?.[g] || []))]; return r.length ? el('div', {}, el('h3', { style: 'margin-top:20px' }, t), el('div', { class: 'bolsa' }, r.map(Nucleo.comSelo))) : null; })))),
+    return [claro(voltar('#campeoes'), el('div', { class: 'perfil', style: '--c:' + cor(c.nome) }, pintura(c.nome, { alt: c.nome }), el('div', {}, el('h1', {}, c.nome), el('p', {}, `Custo ${c.custo}`), traits([c.nome]), it.length ? el('div', {}, el('h3', { style: 'margin-top:20px' }, 'Itens usados nas comps'), el('div', { class: 'bolsa' }, it.map(icone))) : null, ...[['artefatos', 'Artefatos bons nele'], ['radiantes', 'Radiantes bons nele']].map(([g, t]) => { const r = [...new Set(l.flatMap(x => x.especiais?.[c.nome]?.[g] || []))]; return r.length ? el('div', {}, el('h3', { style: 'margin-top:20px' }, t), el('div', { class: 'bolsa' }, r.map(Nucleo.comSelo))) : null; })))),
       band(el('h2', {}, l.length ? `Comps com ${c.nome}` : `Nenhuma comp do guia usa ${c.nome}`), el('div', { class: 'cartazes' }, l.map(cartaz))),
       band(el('h2', {}, 'Quem divide traits'), el('div', { class: 'gente' }, T.campeoes.filter(x => x !== c && x.traits.some(t => T.traits[t] && c.traits.includes(t))).map(pessoa)))];
   }
@@ -257,7 +261,10 @@ if (extra) { if (!extra.web) for (const k of ['ideia', 'baixar']) delete PAG[k];
 function desenhar() {
   const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || (OCULTAS.includes(p) && !(extra && !extra.web && p === 'simulacao')) ? p : 'inicio', foc = document.activeElement?.id;
   sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
-  if (extra) extra.nav(pag, PAG); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
+  const daqui = location.hash || '#inicio';
+  if (pag === 'comps' && T.comps.some(c => c.id === r.join('-'))) { if (daqui !== paginaAntes) { if (peloMenu || !paginaAntes) volta = '#comps'; else if (!T.comps.some(c => paginaAntes === '#comps-' + c.id)) volta = paginaAntes; } ultima = r.join('-'); guardar('ultima', ultima); }
+  paginaAntes = daqui; peloMenu = false;
+  if (extra) extra.nav(pag, PAG, menuComps); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
   $('pagina').replaceChildren(...PAGINAS[pag](r.join('-')));
   document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', simulacao: 'Simulação do overlay', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
   const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;

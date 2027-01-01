@@ -158,3 +158,5 @@ footer{font-size:14px;color:var(--suave);border-top:1px solid var(--linha)}foote
 @media(max-width:900px){.telao,.heroi::before{inset:0;width:100%;-webkit-mask:linear-gradient(#000 50%,transparent);mask:linear-gradient(#000 50%,transparent)}.telao{opacity:.75}.heroi{min-height:460px}}
 @media(max-width:380px){.cartazes,.tr{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.volta{margin-bottom:22px}.heroi .volta{margin-bottom:auto;padding-bottom:22px}.volta .acao{display:inline-block;padding:8px 16px;font-weight:600}

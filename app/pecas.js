@@ -7,11 +7,13 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const raridade = new Map(Object.entries(T.aprimoramentos || {}).flatMap(([g, o]) => Object.values(o).flat().map(k => [k, g])));
   // augs: até 3 aprimoramentos escolhidos. tenho: peças soltas. postos: itens que já estão em um campeão, cada um ocupando uma das 3 vagas. passado: para desfazer.
   // Fica guardado por 2 horas, para não perder a partida se a janela fechar. O overlay não lê isso.
-  let tenho = [], postos = [], augs = [], passado = [], aba = 'componentes', fixa = '', aberto = '', todos = false;
-  try { const g = JSON.parse(localStorage.getItem('partida')); if (g && Date.now() - g.em < 72e5 && Array.isArray(g.tenho) && Array.isArray(g.postos)) { const vale = new Set([...Object.values(GRUPOS).flatMap(x => x[1]), ...receita.keys()]); tenho = g.tenho.filter(n => vale.has(n)); postos = g.postos.filter(p => vale.has(p?.n) && Nucleo.porNome.has(p.q)); augs = (Array.isArray(g.augs) ? g.augs : []).filter(k => raridade.has(k)).slice(0, 3); } } catch {}
+  let tenho = [], postos = [], augs = [], passado = [], aba = 'componentes', fixa = '', aberto = '', todos = false, repetido = '';
+  try { const g = JSON.parse(localStorage.getItem('partida')); if (g && Date.now() - g.em < 72e5 && Array.isArray(g.tenho) && Array.isArray(g.postos)) { const vale = new Set([...Object.values(GRUPOS).flatMap(x => x[1]), ...receita.keys()]); tenho = g.tenho.filter(n => vale.has(n)); postos = g.postos.filter(p => vale.has(p?.n) && Nucleo.porNome.has(p.q)); augs = (Array.isArray(g.augs) ? g.augs : []).filter(k => raridade.has(k)).slice(0, 3);
+    // Partidas guardadas antes de 'v': o item pronto que já está em um campeão saía marcado de novo entre as peças soltas.
+    if (!g.v) tenho = tenho.filter((n, i) => COMP.includes(n) || !postos.some(p => p.n === n) && tenho.indexOf(n) === i); } } catch {}
   const LADRAO = "Thief's Gloves", dele = q => postos.filter(p => p.q === q), ocupa = q => dele(q).reduce((t, p) => t + (p.n === LADRAO ? 3 : 1), 0), cabeEm = (q, n) => ocupa(q) + (n === LADRAO ? 3 : 1) <= 3;
   const base1 = n => n.startsWith('Radiant ') ? n.slice(8) : n, daPara = n => { const s = [...tenho]; return !!receita.get(n)?.length && receita.get(n).every(p => { const i = s.indexOf(p); if (i < 0) return false; s.splice(i, 1); return true; }); };
-  const fazer = f => { passado.push([[...tenho], [...postos], [...augs]]); if (passado.length > 40) passado.shift(); f(); mudou(); };
+  const fazer = f => { passado.push([[...tenho], [...postos], [...augs]]); if (passado.length > 40) passado.shift(); repetido = ''; f(); mudou(); };
   // Montar gasta os dois componentes. Se o item já estava pronto entre as peças, só muda de lugar.
   const montarEm = (q, n) => { const pronto = tenho.includes(n); if (!cabeEm(q, n) || !pronto && !daPara(n)) return; fazer(() => { for (const p of pronto ? [n] : receita.get(n)) tenho.splice(tenho.indexOf(p), 1); postos.push({ q, n }); }); };
   const passar = (p, q) => fazer(() => { postos = postos.map(x => x === p ? { q, n: p.n } : x); }), soltar = p => fazer(() => { postos = postos.filter(x => x !== p); tenho.push(p.n); });
@@ -53,10 +55,14 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   }
 
   // O que foi marcado vale no app todo. Cada barra, resumo e destaque se refaz quando a marcação muda.
-  const ouvintes = new Set(), somar = n => { if (tenho.length < 20) fazer(() => tenho.push(n)); }, tirar = n => { const i = tenho.lastIndexOf(n); if (i >= 0) fazer(() => tenho.splice(i, 1)); };
-  function mudou() { try { localStorage.setItem('partida', JSON.stringify({ em: Date.now(), tenho, postos, augs })); } catch {} for (const f of ouvintes) if (f.no.isConnected) f(); else ouvintes.delete(f); destacar(); }
+  const ouvintes = new Set(), somar = (n, outro) => {
+    // Componente soma a cada clique. Item pronto só entra uma vez: se já está solto ou em um campeão, o app pergunta se há outro igual.
+    if (outro !== true && !COMP.includes(n) && (tenho.includes(n) || postos.some(p => p.n === n))) { repetido = n; mudou(); } else if (tenho.length < 20) fazer(() => tenho.push(n));
+  }, tirar = n => { const i = tenho.lastIndexOf(n); if (i >= 0) fazer(() => tenho.splice(i, 1)); };
+  function mudou() { try { localStorage.setItem('partida', JSON.stringify({ v: 2, em: Date.now(), tenho, postos, augs })); } catch {} for (const f of ouvintes) if (f.no.isConnected) f(); else ouvintes.delete(f); destacar(); }
   const vivo = (no, f) => { const g = () => no.replaceChildren(...f().filter(Boolean)); g.no = no; ouvintes.add(g); g(); return no; };
   const quantos = n => tenho.filter(x => x === n).length;
+  const jaTem = () => { if (!repetido) return null; const n = repetido, q = [...new Set(postos.filter(p => p.n === n).map(p => p.q))]; return el('div', { class: 'p-jatem', role: 'status' }, icone(n), el('span', {}, el('b', {}, nomeItem(n)), q.length ? ` já está em ${q.join(' e ')}.` : ' já está marcado. Clique no campeão que vai levar.'), btn('Tenho outro igual', () => somar(n, true), 'tab'), btn('Fechar', () => { repetido = ''; mudou(); }, 'tab')); };
   const barra = () => vivo(el('div', { class: 'p-barra' }), () => [el('div', { class: 'p-comps', role: 'group', 'aria-label': 'Componentes que você tem' }, COMP.map(n => el('button', { 'aria-pressed': quantos(n) > 0, 'aria-label': `${nomeItem(n)}, ${quantos(n)}`, title: nomeItem(n) + '. Clique para somar, botão direito para tirar', onclick: () => somar(n), oncontextmenu: e => { e.preventDefault(); tirar(n); } }, icone(n), quantos(n) ? el('i', { class: 'qtd' }, quantos(n)) : null))),
     tenho.length || postos.length || augs.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null]);
   // A mesma peça não é contada duas vezes: o carregador escolhe primeiro, depois o tanque, depois os outros.
@@ -139,9 +145,9 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
       const l = t ? Object.values(GRUPOS).flatMap(g => g[1]).filter(n => limpo(nomeItem(n) + ' ' + n).includes(t)) : GRUPOS[aba][1];
       grade.replaceChildren(...(l.length ? l.map(n => el('button', { 'data-n': n, title: 'Clique para somar, botão direito para tirar', onclick: () => mais(n), oncontextmenu: e => { e.preventDefault(); menos(n); } }, el('span', { class: 'comselo' }, icone(n), el('i', { class: 'qtd', hidden: '' })), el('b', {}, nomeItem(n)))) : [vazio('Nenhum item com esse nome.')])); pintar();
     }
-    const pintar = () => grade.querySelectorAll('[data-n]').forEach(b => { const k = conta(b.dataset.n), i = b.querySelector('.qtd'); b.setAttribute('aria-pressed', k > 0); i.textContent = k; i.hidden = k < 1; });
+    const pintar = () => grade.querySelectorAll('[data-n]').forEach(b => { const k = conta(b.dataset.n), i = b.querySelector('.qtd'); const no = k < 1 && !COMP.includes(b.dataset.n) && postos.find(p => p.n === b.dataset.n); b.setAttribute('aria-pressed', k > 0); i.textContent = no ? '✓' : k; i.hidden = k < 1 && !no; i.classList.toggle('no', !!no); b.title = no ? `Já está em ${no.q}` : COMP.includes(b.dataset.n) ? 'Clique para somar, botão direito para tirar' : 'Clique para marcar, botão direito para tirar'; });
     function ver() {
-      pintar(); meus.replaceChildren(...[...new Set(tenho)].map(n => el('button', { class: 'marca1', title: 'Tirar um', onclick: () => menos(n) }, icone(n), nomeItem(n) + (conta(n) > 1 ? ` ${conta(n)}x` : ''), ' ×')), ...controles().filter(Boolean), ...criador(T.comps.find(x => x.id === fixa)));
+      pintar(); meus.replaceChildren(...[jaTem()].filter(Boolean), ...[...new Set(tenho)].map(n => el('button', { class: 'marca1', title: 'Tirar um', onclick: () => menos(n) }, icone(n), nomeItem(n) + (conta(n) > 1 ? ` ${conta(n)}x` : ''), ' ×')), ...controles().filter(Boolean), ...criador(T.comps.find(x => x.id === fixa)));
       const c = T.comps.find(x => x.id === fixa);
       if (c) return saida.replaceChildren(el('div', { class: 'p-topo' }, el('h2', {}, selo(c.tier), ' ' + c.nome), usar ? btn('Usar no overlay', () => usar(c)) : null, el('a', { class: 'acao', href: '#comps-' + c.id }, 'Abrir comp')), el('div', { class: 'p-par' }, par(c, tenho).map(m => cartao(m, tenho))), ...outros(c));
       if (!tenho.length && !postos.length) return saida.replaceChildren(vazio('Marque o que você tem e veja em quem usar. Com uma comp escolhida, a resposta é só dela.'));
@@ -152,7 +158,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     // os demais campeões da comp que levam item, só quando há algo marcado que serve neles
     const outros = c => { const l = Object.keys(c.itens).filter(k => k !== c.carregador && k !== tanque(c) && normais(c, k).length).concat([...new Set(c.fases.final.map(u => u.nome))].filter(k => dele(k).length && !normais(c, k).length)).map(k => ({ papel: 'apoio', ...montar(c, k, tenho) })).filter(m => m.valor > 0); return l.length ? [el('h2', { class: 'p-tit' }, 'Outros campeões que aproveitam'), el('div', { class: 'p-par' }, l.map(m => cartao(m, tenho)))] : []; };
     ver.no = saida; ouvintes.add(ver); q.addEventListener('input', lista); lista(); ver();
-    return [band(el('h1', {}, 'Montar itens'), el('p', { class: 'nota' }, 'Marque componentes, artefatos, radiantes, emblemas e itens prontos. Clique de novo para somar. Quando der para fazer um item, clique no campeão que vai levar: as peças saem daqui e o item ocupa a vaga dele.'), el('div', { class: 'filtros' }, sel, abas, q), grade, meus), claro(saida),
+    return [band(el('h1', {}, 'Montar itens'), el('p', { class: 'nota' }, 'Marque componentes, artefatos, radiantes, emblemas e itens prontos. Clique de novo no componente para somar. Quando der para fazer um item, clique no campeão que vai levar: as peças saem daqui e o item ocupa a vaga dele.'), el('div', { class: 'filtros' }, sel, abas, q), grade, meus), claro(saida),
       band(el('p', { class: 'nota' }, 'Itens e artefatos por campeão vêm das fontes de cada comp. A mesma peça pode servir a mais de um campeão. Quem é o tanque, a ordem de prioridade e os radiantes por campeão são sugestão nossa. O guia não lê a partida: só usa o que você marca.'))];
   }
   return { pagina, barra, agora, escolhidos, destacar, seguir };

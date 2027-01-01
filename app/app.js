@@ -81,8 +81,8 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   }
   // no site, o guia fica na fileira de baixo e o espaço da pessoa ao lado da busca
   const WEB1 = ['comps', 'pecas', 'achar', 'tiers', 'aprimoramentos', 'campeoes', 'itens', 'traits', 'montador', 'ideia'], WEB2 = ['minhas', 'diario', 'baixar'];
-  const navWeb = (pag, PAG) => { for (const [id, l] of [['nav', WEB1], ['atalhos', WEB2]]) $(id).replaceChildren(...l.filter(k => PAG[k]).map(k => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, PAG[k]))); };
-  const nav = WEB ? navWeb : pag => { $('nav').replaceChildren(...MENU.map(([g, l]) => el('div', { class: 'grupo' }, el('h2', {}, g), l.map(k => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, desenho(k), NOME[k]))))); doca(); };
+  const navWeb = (pag, PAG, menuComps) => { for (const [id, l] of [['nav', WEB1], ['atalhos', WEB2]]) $(id).replaceChildren(...l.filter(k => PAG[k]).map(k => el('a', { href: '#' + k, ...(k === 'comps' ? menuComps(pag) : {}), ...(k === pag ? { 'aria-current': 'page' } : {}) }, PAG[k]))); };
+  const nav = WEB ? navWeb : (pag, _p, menuComps) => { $('nav').replaceChildren(...MENU.map(([g, l]) => el('div', { class: 'grupo' }, el('h2', {}, g), l.map(k => el('a', { href: '#' + k, ...(k === 'comps' ? menuComps(pag) : {}), ...(k === pag ? { 'aria-current': 'page' } : {}) }, desenho(k), NOME[k]))))); doca(); };
 
   // início
   const peca = c => el('a', { class: 'vinil', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.estilo));
