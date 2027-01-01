@@ -1,5 +1,5 @@
 {
-const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
+const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, trocas, nomeCondicao, textoAug, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
 const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', aprimoramentos: 'Aprimoramentos', plano: 'Plano' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
@@ -10,15 +10,16 @@ const avisar = () => window.janela?.comp(comp ? { ids: comp.fases.final.map(u =>
 const ir = m => { if (window.janela) window.janela.modo(m); else trocar(m); };
 function escolher(c) { comp = c; ajuda = false; gravar('comp', c?.id); avisar(); desenhar(); if (modo === 'painel') $('corpo').scrollTop = 0; }
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
-const ESTILOS = { 'Reroll': 'Reroll', 'Nível 8': 'Nível 8 e 9' };
+const ESTILOS = { 'Reroll': 'Reroll', 'Nível': 'Nível 8 e 9' };
 function lista() {
   const caixa = el('div'), q = el('input', { id: 'q', type: 'search', placeholder: 'Comp ou campeão', 'aria-label': 'Comp ou campeão', value: busca });
   const s = el('select', { id: 'estilo', 'aria-label': 'Estilo' }, el('option', { value: '' }, 'Todo estilo'), Object.entries(ESTILOS).map(([v, n]) => el('option', { value: v }, n))); s.value = estilo;
   const upd = () => {
     busca = q.value; estilo = s.value;
     const r = T.comps.filter(c => c.estilo.startsWith(estilo) && limpo(c.nome + ' ' + c.fases.final.map(u => u.nome).join(' ')).includes(limpo(busca)));
-    caixa.replaceChildren(...(r.length ? r.map(c => el('button', { class: 'cartaz', 'data-comp': c.id, 'aria-pressed': c === comp, style: '--s:' + splash(c), onclick: () => escolher(c) }, el('b', {}, selo(c.tier), c.nome), el('small', {}, c.estilo),
-      el('div', { class: 'rostos' }, c.fases.final.map(u => { const f = retrato(u.nome) || el('span', {}, u.nome); f.style.setProperty('--c', cor(u.nome)); f.title = u.nome; return f; })))) : [el('p', { class: 'nota' }, 'Nenhuma comp encontrada.')]));
+    const faixa = c => c.condicao ? 'Condicionais' : c.tier ? 'Tier ' + c.tier : '';
+    caixa.replaceChildren(...(r.length ? r.flatMap((c, i) => [!i && faixa(c) || i && faixa(c) !== faixa(r[i - 1]) ? el('h3', { class: 'faixa-tier' }, faixa(c)) : '', el('button', { class: 'cartaz', 'data-comp': c.id, 'aria-pressed': c === comp, style: '--s:' + splash(c), onclick: () => escolher(c) }, el('b', {}, selo(c.tier), c.nome), el('small', {}, c.condicao ? 'Com ' + nomeCondicao(c) : c.estilo),
+      el('div', { class: 'rostos' }, c.fases.final.map(u => { const f = retrato(u.nome) || el('span', {}, u.nome); f.style.setProperty('--c', cor(u.nome)); f.title = u.nome; return f; })))]) : [el('p', { class: 'nota' }, 'Nenhuma comp encontrada.')]));
   };
   q.oninput = s.oninput = upd; upd();
   return el('div', {}, el('div', { class: 'busca' }, q, s), caixa);
@@ -33,7 +34,9 @@ const passos = () => el('div', { class: 'ajuda', role: 'status' }, el('b', {}, c
   el('b', {}, 'Moldura ao vivo do Guia TFT'), el('div', {}, ESTADO[estado]), el('button', { id: 'ajustar', onclick: () => window.janela?.ajustar(true) }, 'Ver molduras e ajustar à loja'));
 const heroi = () => el('div', { class: 'heroi', style: '--s:' + splash(comp) }, el('h1', {}, selo(comp.tier), comp.nome), el('p', {}, comp.estilo), el('button', { class: 'marcar', id: 'marcar', onclick: marcar }, 'Marcar na loja'));
 const P = {
-  time: () => { const us = comp.fases[fase]; return [botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), el('h3', {}, 'Campeões para comprar'), loja(comp), el('h3', {}, 'Posicionamento final'), el('p', {}, comp.posicionamento)]; },
+  time: () => { const us = comp.fases[fase], vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
+    ...(comp.condicao ? [el('p', { class: 'condicao' }, el('b', {}, 'Só com ' + nomeCondicao(comp)), comp.condicao.aprimoramento ? ' ' + textoAug(comp.condicao.aprimoramento) : '')] : []),
+    ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), el('h3', {}, 'Campeões para comprar'), loja(comp), el('h3', {}, 'Posicionamento final'), el('p', {}, comp.posicionamento), ...(comp.midNosso && fase !== 'final' ? [el('p', { class: 'nota' }, fase === 'mid' ? 'Mid montado por nós com as peças do early e do final da fonte.' : 'Campeões da fonte, posição sugerida.')] : []), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : [])]; },
   itens: () => [itens(comp), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()],
   aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
   componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],

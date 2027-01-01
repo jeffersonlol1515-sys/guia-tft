@@ -57,6 +57,9 @@ window.Nucleo = (() => {
   const especiais = c => c.especiais ? el('div', { class: 'especiais' },
     c.emblemas?.length ? el('article', { class: 'kit emblemas' }, el('h4', {}, 'Emblemas'), el('div', { class: 'grupo' }, c.emblemas.map(e => peca(e.nome, [e.quem ? 'Em ' + e.quem : e.sobe ? 'Em quem não tem a trait' : 'Em qualquer campeão', e.sobe ? `chega a ${e.sobe} na formação final` : ''].filter(Boolean).join(', '))))) : null,
     Object.entries(c.especiais).map(([n, g]) => el('article', { class: 'kit', style: '--c:' + cor(n) }, el('h4', {}, retrato(n), n), el('div', { class: 'duplo' }, grupo('Artefatos', g.artefatos), grupo('Radiantes', g.radiantes))))) : null;
+  // Trocas que a fonte aceita na formação final, e a condição das comps que dependem de um aprimoramento ou item.
+  const trocas = c => c.flex?.length ? el('div', { class: 'trocas' }, c.flex.map(f => el('div', { class: 'troca' }, [f.entra, f.sai].filter(Boolean).flatMap((n, i) => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); return [i ? el('small', {}, 'no lugar de') : null, r, el('b', {}, n)]; })))) : null;
+  const nomeCondicao = c => c.condicao ? c.condicao.aprimoramento ? nomeAug(c.condicao.aprimoramento) : c.condicao.item ? nomeItem(c.condicao.item) : c.condicao.texto : '';
   const nomeAug = k => (window.TFT_AUGS || {})[k] || k, textoAug = k => (window.TFT_AUGS_TEXTO || {})[k] || '';
   const aug = k => el('div', { class: 'aug', title: textoAug(k) }, el('span', { class: 'comselo' }, iconeAug(k) ? el('img', { src: iconeAug(k), alt: '', loading: 'lazy' }) : null, selo(letraAug.get(k))), el('b', {}, nomeAug(k)));
   const aprimoramentos = c => el('div', { class: 'augs' }, Object.entries(RARIDADES).map(([r, n]) => c.aprimoramentos?.[r]?.length ? el('section', { class: 'raridade ' + r }, el('h4', {}, n), el('div', {}, c.aprimoramentos[r].map(aug))) : null));
@@ -83,5 +86,5 @@ window.Nucleo = (() => {
   const plano = c => el('ol', { class: 'plano' }, c.plano.map(p => el('li', {}, p)));
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
+  return { trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
 })();
