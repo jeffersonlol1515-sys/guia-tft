@@ -68,23 +68,44 @@ function faixa(c) {
   const com = us.filter(leva), sem = us.filter(n => !leva(n));
   return [...com.map(n => el('div', { class: 'leva' + (n === c.carregador ? ' chefe' : ''), 'data-quem': n }, carta(n, true), el('div', { class: 'ideais' }, itens(n).map(icone)))), sem.length && !soItens ? el('div', { class: 'apoio' }, sem.map(n => carta(n))) : null];
 }
-// A janela da faixa encolhe até o tamanho do conteúdo, e o conteúdo acompanha a janela se ela for esticada.
-// O Windows não deixa a janela ter menos de 100 de altura por aqui: o que sobra embaixo fica transparente.
-let base = null, onde = null, trocou = 0, relogio = 0;
-const assentar = () => { if (window.janela && modo !== 'icone' && Date.now() - trocou > 350) onde = { x: screenX, w: outerWidth }; };
-setInterval(assentar, 400);
-function caber() { const t = document.querySelector('.tira'); if (!t || !base) return; const z = Math.max(.4, Math.min((innerWidth - 4) / base[0], (innerHeight - 4) / base[1])); t.style.zoom = z; document.body.style.height = Math.min(innerHeight, Math.ceil(base[1] * z) + 4) + 'px'; }
+// A faixa sempre preenche a janela: a escala vem da altura, e a largura que sobra vai para os campeões e os itens.
+// O tamanho começa no escolhido em No jogo. Se a pessoa arrastar a borda, vale o tamanho que ela deixou.
+let base = null, onde = null, trocou = 0, relogio = 0, lembrete = 0, visto = '';
+const ALTO = 96, assentar = () => { if (window.janela && modo !== 'icone' && Date.now() - trocou > 350) onde = { x: screenX, w: outerWidth }; };
+// O aviso de mudança de tamanho às vezes não chega, então a conferência de tempo em tempo também ajusta.
+setInterval(() => { if (modo === 'faixa' && visto !== innerWidth + 'x' + innerHeight) esticou(); assentar(); }, 400);
+function caber() {
+  const t = document.querySelector('.tira'); if (!t || !base) return; visto = innerWidth + 'x' + innerHeight; const W = innerWidth - 4, H = innerHeight - 4, z = Math.max(.3, Math.min(H / ALTO, W / base));
+  t.style.zoom = z; t.style.width = W / z + 'px'; t.style.height = H / z + 'px';
+  const l = [...t.querySelectorAll('.leva')], larg = l.length ? l[0].offsetWidth / (l[0].currentCSSZoom && Math.abs(l[0].offsetWidth - l[0].getBoundingClientRect().width) < 1 ? z : 1) : 74, n = Math.max(3, ...l.map(x => x.querySelectorAll('.ico').length));
+  const it = Math.max(18, Math.min((larg - 2 * (n - 1)) / n, H / z * (larg > 110 ? .42 : .36))); t.style.setProperty('--it', it + 'px'); t.style.setProperty('--foto', (H / z - it - 15) * 1.9 + 'px');
+}
 function medir() {
-  clearTimeout(relogio); const t = document.querySelector('.tira'); document.body.style.height = ''; if (!t) return; t.style.zoom = 1; base = [t.offsetWidth, t.offsetHeight]; caber();
+  clearTimeout(relogio); const t = document.querySelector('.tira'); if (!t) return; t.style.cssText = 'zoom:1;width:max-content;height:' + ALTO + 'px'; base = t.offsetWidth; caber();
   if (window.janela) { assentar(); relogio = setTimeout(pedir, 90); }
 }
 function pedir() {
-  const z = Math.min(TAMANHO[json('faixa', {}).tam] || 1, (screen.availWidth - 4) / base[0]), w = Math.ceil(base[0] * z) + 4, h = Math.max(100, Math.ceil(base[1] * z) + 4), o = onde || { x: screenX, w: outerWidth }, a = screen.availLeft, l = screen.availWidth;
+  const f = json('faixa', {}), a = screen.availLeft, l = screen.availWidth, z = Math.min(TAMANHO[f.tam] || 1, (l - 4) / base), w = Math.min(l, f.w || Math.ceil(base * z) + 4), h = Math.min(screen.availHeight, f.h || Math.max(100, Math.ceil(ALTO * z) + 4)), o = onde || { x: screenX, w: outerWidth };
   const x = Math.max(a, Math.min(a + l - w, o.x + o.w / 2 > a + l / 2 ? o.x + o.w - w : o.x)); trocou = Date.now();
   if (Math.abs(w - innerWidth) > 1 || Math.abs(h - innerHeight) > 1) window.resizeTo(w, h); if (Math.abs(x - screenX) > 1) window.moveTo(x, screenY); onde = { x, w };
 }
-addEventListener('resize', () => { if (modo === 'faixa') caber(); });
+function esticou() {
+  if (modo !== 'faixa') return; caber(); if (!window.janela || Date.now() - trocou < 600) return;
+  clearTimeout(lembrete); lembrete = setTimeout(() => { if (modo === 'faixa') gravar('faixa', JSON.stringify({ ...json('faixa', {}), w: innerWidth, h: innerHeight })); }, 300);
+}
+addEventListener('resize', esticou);
 addEventListener('storage', e => { if (modo === 'faixa' && e.key === 'o-faixa') desenhar(); });
+// Fechar tira o overlay da tela sem deixar o ícone. Pede um segundo clique, para não fechar no meio do jogo sem querer.
+// Para o processo principal, é esconder com o ícone desligado. Depois a preferência da pessoa volta como estava.
+function fechar(b) {
+  const J = window.janela, volta = () => { b.classList.remove('certeza'); b.replaceChildren(el('i', { class: 'ic xis' }), 'Fechar'); }; volta(); b.title = 'Fechar o overlay. Para abrir de novo, use a janela principal ou Ctrl+Shift+O'; let t = 0;
+  b.onclick = () => {
+    clearTimeout(t); if (!b.classList.contains('certeza')) { b.classList.add('certeza'); b.lastChild.textContent = 'Fechar?'; t = setTimeout(volta, 2500); return; }
+    volta(); if (!J) return; const icone = ler('icone', String(J.estadoApp?.icone !== false)) !== 'false'; J.preferir('icone', false); J.esconder(); if (icone) J.preferir('icone', true);
+  };
+  return b;
+}
+fechar($('fecha'));
 // Ícone que fica na tela com o overlay escondido. Clique abre, arrastar muda de lugar, botão direito abre o menu.
 function simbolo() {
   const b = el('button', { id: 'simbolo', title: 'Mostrar o overlay. Arraste para mudar de lugar.', 'aria-label': 'Mostrar o overlay' }), J = window.janela; let de = null, andou = false;
@@ -98,8 +119,8 @@ function simbolo() {
 function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
   const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }), 'Abrir');
-  const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' }), 'Pílula') : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }), 'Faixa'), some = el('button', { class: 'solta', title: 'Esconder (Ctrl+Shift+O)', onclick: () => window.janela?.esconder?.() }, el('i', { class: 'ic es' }), 'Esconder');
-  return modo === 'faixa' ? [el('div', { class: 'tira' }, el('span', { class: 'pegador', title: c.nome }), faixa(c), el('div', { class: 'nomes' }, abrir, outro, some))] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some)];
+  const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' }), 'Pílula') : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }), 'Faixa'), some = el('button', { class: 'solta', title: 'Esconder (Ctrl+Shift+O)', onclick: () => window.janela?.esconder?.() }, el('i', { class: 'ic es' }), 'Esconder'), fim = fechar(el('button', { class: 'solta fecha' }));
+  return modo === 'faixa' ? [el('div', { class: 'tira' }, el('span', { class: 'pegador', title: c.nome }), faixa(c), el('div', { class: 'nomes' }, abrir, outro, some, fim))] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some, fim)];
 }
 function desenhar() {
   const pequeno = modo === 'pilula' || modo === 'faixa' || modo === 'icone', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
