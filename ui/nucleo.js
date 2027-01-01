@@ -31,7 +31,7 @@ window.Nucleo = (() => {
         if (aoClicar) { a.type = 'button'; a['aria-label'] = `Linha ${l}, casa ${c}: ${n || 'vazia'}`; a['data-casa'] = l + ',' + c; if (n) a.draggable = true; a.onclick = () => aoClicar(l, c, n); }
         const h = el(aoClicar ? 'button' : 'div', a, n ? face(n) : []);
         if (!n || !(comp || u.itens)) { f.append(h); continue; }
-        f.append(el('div', { class: 'vaga' }, h, est > 1 ? el('i', { class: 'estrelas', title: est + ' estrelas' }, '★'.repeat(est)) : null,
+        f.append(el('div', { class: 'vaga', ...(comp ? { 'data-dono': n } : {}) }, h, est > 1 ? el('i', { class: 'estrelas', title: est + ' estrelas' }, '★'.repeat(est)) : null,
           its?.length ? el('div', { class: 'mini' }, its.map(icone)) : null));
       }
       t.append(f);
