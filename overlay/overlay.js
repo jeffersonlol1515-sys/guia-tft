@@ -54,7 +54,7 @@ function conteudo() {
 // Faixa: quem leva item vem primeiro, com o carregador na frente e os itens ideais embaixo.
 function faixa(c) {
   const us = c.fases.final.map(u => u.nome).sort((a, b) => (b === c.carregador) - (a === c.carregador) || porNome.get(a).custo - porNome.get(b).custo), itens = n => c.itens[n] || [];
-  const carta = n => el('div', { class: 'carta', style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, n.replace(' & Willump', '').replace('True Damage ', 'TD ')), el('i', {}, porNome.get(n).custo));
+  const carta = n => el('div', { class: 'carta' + (n.length > 8 ? ' longo' : ''), style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, n.replace(' & Willump', '').replace('True Damage ', 'TD ')), el('i', {}, porNome.get(n).custo));
   const com = us.filter(n => itens(n).length), sem = us.filter(n => !itens(n).length);
   return el('div', { class: 'fila-comp', style: `--com:${com.length};--resto:${sem.length}fr` }, com.map(n => el('div', { class: 'leva' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n) }, carta(n), el('div', { class: 'ideais' }, itens(n).map(icone)))),
     sem.length ? el('div', { class: 'apoio' }, sem.map(carta)) : null);
@@ -63,7 +63,7 @@ function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
   const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }));
   const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' })) : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }));
-  return modo === 'faixa' ? [el('div', { class: 'nome' }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
+  return modo === 'faixa' ? [el('div', { class: 'nome' + (c.nome.split(' ').some(p => p.length > 11) ? ' longo' : '') }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
 }
 function desenhar() {
   const pequeno = modo === 'pilula' || modo === 'faixa', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
