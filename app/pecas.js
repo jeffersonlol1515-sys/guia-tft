@@ -1,0 +1,138 @@
+// Montar itens: a pessoa marca à mão o que tem e vê como completar o carregador e o tanque principais.
+// Fica na janela principal do app e no site (sem `usar`). Nada é lido da partida, e o overlay não muda com o que é marcado aqui.
+window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opcoes, vazio, btn, usar }) => {
+  const { selo, icone, nomeItem, letras, tanque, normais, LETRAS } = Nucleo, COMP = T.componentes, receita = new Map([...T.itens.map(i => [i.nome, i.receita]), ...Object.entries(window.TFT_ESPECIAIS?.receitas || {}).filter(([n, r]) => n.endsWith(' Emblem') && r.length === 2)]), ordem = l => 'SABCD'.indexOf(l || 'D');
+  const porLetra = g => LETRAS.flatMap(l => T.tiers?.itens[g]?.[l] || []), GRUPOS = { componentes: ['Componentes', COMP], artefatos: ['Artefatos', porLetra('artefatos')], radiantes: ['Radiantes', porLetra('radiantes')], emblemas: ['Emblemas', porLetra('emblemas')], prontos: ['Itens prontos', porLetra('completos')] };
+  const radiante = n => 'Radiant ' + n, temRadiante = new Set(GRUPOS.radiantes[1]), PAPEL = { carry: 'Carregador principal', tank: 'Tanque principal', apoio: 'Também leva item' };
+  // tenho: peças soltas. postos: itens que já estão em um campeão, cada um ocupando uma das 3 vagas. passado: para desfazer.
+  // Fica guardado por 2 horas, para não perder a partida se a janela fechar. O overlay não lê isso.
+  let tenho = [], postos = [], passado = [], aba = 'componentes', fixa = '', aberto = '';
+  try { const g = JSON.parse(localStorage.getItem('partida')); if (g && Date.now() - g.em < 72e5 && Array.isArray(g.tenho) && Array.isArray(g.postos)) { const vale = new Set([...Object.values(GRUPOS).flatMap(x => x[1]), ...receita.keys()]); tenho = g.tenho.filter(n => vale.has(n)); postos = g.postos.filter(p => vale.has(p?.n) && Nucleo.porNome.has(p.q)); } } catch {}
+  const LADRAO = "Thief's Gloves", dele = q => postos.filter(p => p.q === q), ocupa = q => dele(q).reduce((t, p) => t + (p.n === LADRAO ? 3 : 1), 0), cabeEm = (q, n) => ocupa(q) + (n === LADRAO ? 3 : 1) <= 3;
+  const base1 = n => n.startsWith('Radiant ') ? n.slice(8) : n, daPara = n => { const s = [...tenho]; return !!receita.get(n)?.length && receita.get(n).every(p => { const i = s.indexOf(p); if (i < 0) return false; s.splice(i, 1); return true; }); };
+  const fazer = f => { passado.push([[...tenho], [...postos]]); if (passado.length > 40) passado.shift(); f(); mudou(); };
+  // Montar gasta os dois componentes. Se o item já estava pronto entre as peças, só muda de lugar.
+  const montarEm = (q, n) => { const pronto = tenho.includes(n); if (!cabeEm(q, n) || !pronto && !daPara(n)) return; fazer(() => { for (const p of pronto ? [n] : receita.get(n)) tenho.splice(tenho.indexOf(p), 1); postos.push({ q, n }); }); };
+  const passar = (p, q) => fazer(() => { postos = postos.map(x => x === p ? { q, n: p.n } : x); }), soltar = p => fazer(() => { postos = postos.filter(x => x !== p); tenho.push(p.n); });
+  const desfazer = () => { const a = passado.pop(); if (a) { [tenho, postos] = a; mudou(); } }, nova = () => fazer(() => { tenho = []; postos = []; });
+  const botao = (q, n) => el('button', { class: 'p-montar', 'aria-label': `${tenho.includes(n) ? 'Colocar' : 'Montar'} ${nomeItem(n)} em ${q}`, onclick: e => { e.preventDefault(); e.stopPropagation(); montarEm(q, n); } }, tenho.includes(n) ? 'Colocar' : 'Montar');
+  const controles = () => [passado.length ? btn('Desfazer', desfazer, 'tab') : null, tenho.length || postos.length ? btn('Nova partida', nova, 'tab') : null];
+
+  // Monta os 3 espaços de um campeão com o que foi marcado. Primeiro entra o que já está pronto, depois o que dá para fazer, depois o que falta.
+  function montar(c, quem, marcado) {
+    const lista = normais(c, quem), esp = c.especiais?.[quem] || {}, sobra = [...marcado], tira = n => { const i = sobra.indexOf(n); if (i < 0) return false; sobra.splice(i, 1); return true; }, vagas = [], usados = [];
+    const poe = (v, gasto) => { vagas.push(v); usados.push(...gasto); }, dentro = n => vagas.some(v => v.base === n), cabe = () => vagas.length + (ladrao ? 2 : 0) < 3, ladrao = dele(quem).some(p => p.n === LADRAO);
+    for (const p of dele(quem)) vagas.push({ nome: p.n, base: base1(p.n), posto: p, estado: 'feito', ...(GRUPOS.artefatos[1].includes(p.n) ? { tipo: 'artefato' } : p.n.startsWith('Radiant ') ? { tipo: 'radiante' } : {}) });
+    for (const a of esp.artefatos || []) if (cabe() && !vagas.some(v => v.tipo === 'artefato') && tira(a)) poe({ nome: a, tipo: 'artefato', estado: 'tem' }, [a]);
+    for (const n of lista) if (cabe() && temRadiante.has(radiante(n)) && tira(radiante(n))) poe({ nome: radiante(n), base: n, tipo: 'radiante', estado: 'tem' }, [radiante(n)]);
+    for (const n of lista) if (cabe() && !dentro(n) && tira(n)) poe({ nome: n, base: n, estado: 'tem' }, [n]);
+    const partes = n => receita.get(n) || [], temAs = n => { const s = [...sobra]; return partes(n).every(p => { const i = s.indexOf(p); if (i < 0) return false; s.splice(i, 1); return true; }); };
+    for (const n of lista) if (cabe() && !dentro(n) && temAs(n)) { partes(n).forEach(tira); poe({ nome: n, base: n, estado: 'faz' }, partes(n)); }
+    // com uma parte só: o item ideal mais alto da lista que aproveita a peça. Uma alternativa vira só a reserva
+    const meio = n => { const p = partes(n).find(x => sobra.includes(x)); return p && { nome: n, base: n, estado: 'falta', tem: p, falta: partes(n)[partes(n)[0] === p ? 1 : 0] }; }, ideais = c.itens[quem] || [];
+    for (const n of lista) if (cabe() && ideais.includes(n) && !dentro(n)) { const v = meio(n); if (v) { tira(v.tem); poe(v, [v.tem]); } }
+    const reserva = !cabe() || vagas.some(v => !['busca', 'feito'].includes(v.estado)) ? null : lista.filter(n => !dentro(n)).map(meio).find(Boolean); if (reserva) usados.push(reserva.tem);
+    for (const n of lista) if (cabe() && !dentro(n)) vagas.push({ nome: n, base: n, estado: 'busca' });
+    const outras = ocupa(quem) > 2 ? [] : lista.filter(n => !dentro(n) && partes(n).some(p => marcado.includes(p))).slice(0, 3);
+    return { c, quem, vagas, usados, outras, reserva, valor: vagas.reduce((t, v) => t + ({ feito: 4, tem: 4, faz: 3, falta: 1, busca: 0 })[v.estado] * (v.tipo ? 1.5 : 1) * (lista.indexOf(v.base) > 2 ? .7 : 1), reserva ? .5 : 0) };
+  }
+  const par = (c, m) => [['carry', c.carregador], ['tank', tanque(c)]].filter(([, q]) => q && normais(c, q).length).map(([papel, q]) => ({ papel, ...montar(c, q, m) }));
+  const DIZ = { feito: () => 'Já no campeão', tem: () => 'Você já tem', faz: v => ['Dá para fazer: ', receita.get(v.nome).map(nomeItem).join(' + ')].join(''), falta: v => `Tem ${nomeItem(v.tem)}, falta ${nomeItem(v.falta)}`, busca: v => receita.get(v.nome).map(nomeItem).join(' + ') };
+  // O próximo passo mais forte de cada campeão, em uma frase.
+  const melhor = m => { if (ocupa(m.quem) > 2) return el('p', { class: 'p-melhor p-cheio' }, el('span', {}, el('small', {}, 'Vagas'), el('b', {}, 'Campeão completo'))); const v = m.vagas.find(x => x.estado === 'faz') || m.vagas.find(x => x.tipo && x.estado === 'tem') || m.vagas.find(x => x.estado === 'tem') || m.vagas.find(x => x.estado === 'falta') || m.reserva; return v && el('p', { class: 'p-melhor' }, icone(v.nome), el('span', {}, el('small', {}, 'Melhor opção'), el('b', {}, nomeItem(v.nome)), { faz: () => 'Faça com o que você tem', tem: () => v.tipo === 'artefato' ? `Complete com ${m.vagas.filter(x => x !== v).map(x => nomeItem(x.nome)).join(' e ')}` : 'Guarde neste campeão', falta: () => `Procure ${nomeItem(v.falta)}` }[v.estado]()), ['faz', 'tem'].includes(v.estado) ? botao(m.quem, v.nome) : null); };
+  const vaga = (v, m) => el('li', { class: 'v-' + v.estado }, el('span', { class: 'comselo' }, icone(v.nome), selo(v.posto ? nota(m.c, m.quem, v.nome).letra : letras.get(v.nome))), el('div', {}, el('b', {}, nomeItem(v.nome)), el('small', {}, v.posto ? `Já no campeão. ${nota(m.c, m.quem, v.nome).letra ? 'Tier ' + nota(m.c, m.quem, v.nome).letra + ' em ' + m.quem + '. ' : ''}${nota(m.c, m.quem, v.nome).porque}` : (v.tipo === 'artefato' ? 'Artefato. ' : v.tipo === 'radiante' ? 'Radiante. ' : '') + DIZ[v.estado](v))), !v.tipo && m.c.especiais?.[m.quem]?.radiantes?.includes(radiante(v.nome)) ? el('span', { class: 'p-rad', title: `Se vier radiante, use ${nomeItem(radiante(v.nome))}` }, icone(radiante(v.nome)), el('small', {}, 'se vier')) : null, ['faz', 'tem'].includes(v.estado) ? botao(m.quem, v.nome) : null, v.posto ? mexer(v.posto, m.c) : null);
+  const mexer = (p, c) => { const s = opcoes('', 'Mudar ' + nomeItem(p.n), [['', 'Mudar'], ['-', 'Tirar do campeão'], ...[...new Set(c.fases.final.map(u => u.nome))].filter(q => q !== p.q && cabeEm(q, p.n)).map(q => [q, 'Passar para ' + q])]); s.removeAttribute('id'); s.className = 'p-mexer'; s.onchange = () => s.value === '-' ? soltar(p) : s.value && passar(p, s.value); return s; };
+  function cartao(m, marcado) {
+    const alheios = marcado.filter(n => GRUPOS.artefatos[1].includes(n) && !m.usados.includes(n) && !(m.c.especiais?.[m.quem]?.artefatos || []).includes(n));
+    return el('article', { class: 'p-cartao', style: '--c:' + cor(m.quem) }, el('header', {}, retrato(m.quem), el('div', {}, el('small', {}, PAPEL[m.papel]), el('b', {}, m.quem))), marcado.length ? melhor(m) || el('p', { class: 'nota' }, 'O que você marcou rende mais em outro campeão.') : null, el('ol', {}, m.vagas.map(v => vaga(v, m))),
+      ...(m.outras.length ? [el('p', { class: 'p-outras' }, 'Também serve: ', m.outras.map(n => el('span', { title: receita.get(n).map(nomeItem).join(' + ') }, icone(n), nomeItem(n), daPara(n) || tenho.includes(n) ? botao(m.quem, n) : null)))] : []),
+      ...[...new Set(alheios)].map(a => { const aqui = Object.entries(m.c.especiais || {}).filter(([q, g]) => q !== m.quem && g.artefatos?.includes(a)).map(([q]) => q); return el('p', { class: 'nota' }, `${nomeItem(a)} não é indicado para ${m.quem}. `, aqui.length ? `Nesta comp, vai melhor em ${aqui.join(' ou ')}.` : ''); }));
+  }
+
+  // O que foi marcado vale no app todo. Cada barra, resumo e destaque se refaz quando a marcação muda.
+  const ouvintes = new Set(), somar = n => { if (tenho.length < 20) fazer(() => tenho.push(n)); }, tirar = n => { const i = tenho.lastIndexOf(n); if (i >= 0) fazer(() => tenho.splice(i, 1)); };
+  function mudou() { try { localStorage.setItem('partida', JSON.stringify({ em: Date.now(), tenho, postos })); } catch {} for (const f of ouvintes) if (f.no.isConnected) f(); else ouvintes.delete(f); destacar(); }
+  const vivo = (no, f) => { const g = () => no.replaceChildren(...f().filter(Boolean)); g.no = no; ouvintes.add(g); g(); return no; };
+  const quantos = n => tenho.filter(x => x === n).length;
+  const barra = () => vivo(el('div', { class: 'p-barra' }), () => [el('div', { class: 'p-comps', role: 'group', 'aria-label': 'Componentes que você tem' }, COMP.map(n => el('button', { 'aria-pressed': quantos(n) > 0, 'aria-label': `${nomeItem(n)}, ${quantos(n)}`, title: nomeItem(n) + '. Clique para somar, botão direito para tirar', onclick: () => somar(n), oncontextmenu: e => { e.preventDefault(); tirar(n); } }, icone(n), quantos(n) ? el('i', { class: 'qtd' }, quantos(n)) : null))),
+    tenho.length || postos.length || passado.length ? el('p', { class: 'p-tem' }, [...new Set(tenho)].filter(n => !usar || !COMP.includes(n)).map(n => el('button', { class: 'tab', title: 'Tirar', onclick: () => tirar(n) }, nomeItem(n) + (quantos(n) > 1 ? ` ${quantos(n)}x` : '') + ' ×')), controles()) : null]);
+  // A mesma peça não é contada duas vezes: o carregador escolhe primeiro, depois o tanque, depois os outros.
+  function rodada(c) {
+    const ordemQ = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens)])].filter(q => q && normais(c, q).length), l = []; let sobra = [...tenho];
+    for (const q of ordemQ) { const m = montar(c, q, sobra); for (const v of m.vagas) if (v.estado === 'faz') { l.push([q, v]); receita.get(v.nome).forEach(p => sobra.splice(sobra.indexOf(p), 1)); } else if (v.estado === 'tem') { l.push([q, v]); sobra.splice(sobra.indexOf(v.nome), 1); } }
+    if (!l.length) for (const q of ordemQ) { const m = montar(c, q, sobra), v = m.vagas.find(x => x.estado === 'falta') || m.reserva; if (v) { l.push([q, v]); break; } }
+    return l;
+  }
+  // Os itens de um campeão: primeiro os que já estão feitos, depois os ideais que ainda faltam, até 3.
+  const naVaga = (q, ideais) => { const f = dele(q), b = f.map(p => base1(p.n)); return [...f.map(p => ({ n: p.n, p })), ...(f.some(p => p.n === LADRAO) ? [] : ideais.filter(n => !b.includes(n)).map(n => ({ n })))].slice(0, Math.max(3, f.length)); };
+  const feito = n => el('span', { class: 'ok1', title: nomeItem(n) + ', já feito' }, icone(n));
+  function time(c) {
+    const nomes = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens).filter(q => c.itens[q].length), ...c.fases.final.map(u => u.nome).filter(q => dele(q).length)])].filter(q => q && (c.itens[q]?.length || dele(q).length));
+    return el('div', { class: 'p-time' }, nomes.map(q => el('div', { class: ocupa(q) > 2 ? 'completo' : '', style: '--c:' + cor(q) }, rosto(q), el('b', {}, q), el('span', {}, naVaga(q, c.itens[q] || []).map(({ n, p }) => p ? el('button', { title: `${nomeItem(n)}, já feito. ${nota(c, q, n).letra ? 'Tier ' + nota(c, q, n).letra + ' em ' + q + '. ' : ''}${nota(c, q, n).porque}. Clique para tirar`, 'aria-label': `Tirar ${nomeItem(n)} de ${q}`, onclick: () => soltar(p) }, feito(n), letra(nota(c, q, n).letra)) : el('i', { title: nomeItem(n) + ', ainda falta' }, icone(n)))))));
+  }
+  // No tabuleiro, o item feito aparece embaixo do campeão com destaque, e o que falta fica apagado.
+  function noTabuleiro() {
+    document.querySelectorAll('.vaga[data-dono]').forEach(v => {
+      const q = v.dataset.dono; let m = v.querySelector('.mini'); if (!v.ideais) v.ideais = m ? [...m.querySelectorAll('.ico')].map(x => x.dataset.ico).filter(Boolean) : [];
+      if (!dele(q).length && !v.mexido) return; v.mexido = true; if (!m) v.append(m = el('div', { class: 'mini' }));
+      m.replaceChildren(...naVaga(q, v.ideais).map(({ n, p }) => p ? feito(n) : icone(n))); m.classList.toggle('comfeito', !!dele(q).length); m.hidden = !m.children.length;
+    });
+  }
+  // Emblemas da comp que saem da Espátula ou da Frigideira. Quando a fonte não diz em quem usar, a pessoa escolhe em Montar itens.
+  function linhasEmblema(c) {
+    const ok = (c.emblemas || []).filter(e => tenho.includes(e.nome) || daPara(e.nome)), quase = ok.length ? [] : (c.emblemas || []).filter(e => receita.get(e.nome)?.some(p => ['Spatula', 'Frying Pan'].includes(p) && tenho.includes(p))).slice(0, 1);
+    return [...ok, ...quase].map(e => { const falta = quase.includes(e) && receita.get(e.nome).find(p => !tenho.includes(p)), cabe = e.quem && cabeEm(e.quem, e.nome);
+      return el('div', { class: 'p-linha v-' + (falta ? 'falta' : 'faz') }, e.quem ? rosto(e.quem) : null, icone(e.nome), el('div', {}, el('b', {}, nomeItem(e.nome)), el('small', {}, falta ? `Falta ${nomeItem(falta)}` : e.quem ? (cabe ? `Vai bem em ${e.quem}` : `${e.quem} está completo`) : 'Em quem não tem a trait')), falta ? null : cabe ? botao(e.quem, e.nome) : el('button', { class: 'p-montar', onclick: () => { aberto = e.nome; mudou(); } }, 'Escolher')); });
+  }
+  // Criar qualquer item com as peças soltas, indicado ou não. O clique no item abre a escolha do campeão, com o tier dele em cada um.
+  const nota = window.NotaItem({ T, Nucleo }), ORDEM = l => l ? 'SABCD'.indexOf(l) : 2.5, letra = l => l ? selo(l) : el('i', { class: 'p-sem' }, '–');
+  function criador(c) {
+    if (!c) return tenho.length ? [el('p', { class: 'nota p-livre' }, 'Escolha uma comp para criar qualquer item com essas peças.')] : [];
+    const l = [...new Set([...[...receita.keys()].filter(daPara), ...tenho.filter(n => !COMP.includes(n))])]; if (!l.length) return [];
+    const quem = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens), ...c.fases.final.map(u => u.nome)])].filter(Boolean), melhorNota = n => Math.min(...quem.map(q => ORDEM(nota(c, q, n).letra)));
+    return [el('div', { class: 'p-livre' }, el('b', {}, 'Criar qualquer item'), el('div', {}, l.sort((a, b) => melhorNota(a) - melhorNota(b)).map(n => el('button', { class: 'p-op', 'aria-expanded': aberto === n, title: nomeItem(n), onclick: () => { aberto = aberto === n ? '' : n; mudou(); } }, icone(n), nomeItem(n)))),
+      l.includes(aberto) ? el('div', { class: 'p-quem' }, el('span', {}, `${nomeItem(aberto)}: em quem?`), quem.map(q => [q, nota(c, q, aberto)]).sort((a, b) => ORDEM(a[1].letra) - ORDEM(b[1].letra)).map(([q, x]) => { const n = aberto, b = el('button', { onclick: () => { aberto = ''; montarEm(q, n); } }, letra(x.letra), rosto(q), el('span', {}, el('b', {}, q), el('small', {}, cabeEm(q, n) ? x.porque : ocupa(q) > 2 ? 'Já tem 3 itens' : 'Precisa das 3 vagas livres')), el('small', {}, `${ocupa(q)}/3`)); b.disabled = !cabeEm(q, n); return b; }),
+        el('p', { class: 'nota' }, `O tier em cada campeão é sugestão nossa, a partir dos itens que o guia indica. O tier geral do item${letras.get(aberto) ? ' é ' + letras.get(aberto) + ' e' : ''} vem de ${T.tiers?.fontes.principal.nome || 'outra fonte'}.`)) : null)];
+  }
+  const agora = c => vivo(el('div', { class: 'p-fazer' }), () => { const cheios = [time(c)];
+    if (!tenho.length) return [...cheios, el('p', { class: 'nota' }, postos.length ? 'Marque o próximo componente que cair.' : 'Marque o que caiu e veja o que fazer nesta comp.')]; const l = rodada(c), emb = linhasEmblema(c); return [...cheios, ...emb, ...(emb.length && !l.length ? [] : l.length ? l.map(([q, v]) => el('div', { class: 'p-linha v-' + v.estado }, rosto(q), icone(v.nome), el('div', {}, el('b', {}, nomeItem(v.nome)), el('small', {}, v.estado === 'faz' ? `Dá para fazer, em ${q}` : v.estado === 'tem' ? `Pronto para ${q}` : `Em ${q}, falta ${nomeItem(v.falta)}`)), v.estado === 'falta' ? null : botao(q, v.nome))) : [el('p', { class: 'nota' }, 'O que sobrou não é indicado para as vagas livres desta comp.')]), ...criador(c)]; });
+  // Destaca nos itens de cada campeão o que já dá para fazer, o que já está pronto e, se não houver nada, o primeiro que só precisa de mais uma peça.
+  function destacar() {
+    document.querySelectorAll('.pode,.pronto,.quase').forEach(x => x.classList.remove('pode', 'pronto', 'quase')); document.querySelectorAll('.p-sinal').forEach(x => x.remove()); noTabuleiro(); if (!tenho.length && !postos.length) return;
+    document.querySelectorAll('#pagina .kit[data-quem], #doca [data-quem], #pagina .perfil').forEach(caixa => {
+      const feitos = [...caixa.querySelectorAll('.feito[data-ico]')], alvos = feitos.length ? feitos : [...caixa.querySelectorAll('.ico[data-ico]')], q = caixa.dataset.quem || '', meus = dele(q).map(p => base1(p.n)), cheio = q && ocupa(q) > 2; let algum = cheio;
+      for (const a of alvos) { const n = a.dataset.ico, k = meus.includes(n) ? 'pronto' : cheio ? '' : tenho.includes(n) || daPara(n) ? 'pode' : ''; if (k) { a.classList.add(k); algum = true; if (feitos.length) a.append(el('em', { class: 'p-sinal' }, k === 'pronto' ? '✓ Feito' : q ? botao(q, n) : 'Dá para fazer')); } }
+      if (!algum && feitos.length) for (const a of alvos) { if (meus.includes(a.dataset.ico)) continue; const r = receita.get(a.dataset.ico), p = r?.find(x => tenho.includes(x)); if (p) { a.classList.add('quase'); a.append(el('em', { class: 'p-sinal' }, 'Falta ' + nomeItem(r[r[0] === p ? 1 : 0]))); break; } }
+    });
+  }
+  new MutationObserver(l => { if (l.some(m => m.target.id === 'pagina' || m.target.id === 'doca')) destacar(); }).observe(document.body, { childList: true, subtree: true });
+  const seguir = id => { fixa = id; };
+
+  function pagina() {
+    const q = el('input', { type: 'search', id: 'qpecas', placeholder: 'Buscar item', 'aria-label': 'Buscar item' }), grade = el('div', { class: 'opcoes p-opcoes' }), meus = el('div', { class: 'marcas' }), saida = el('div', { class: 'p-saida' });
+    const sel = opcoes('pcomp', 'Comp', [['', 'Todas as comps'], ...T.comps.map(c => [c.id, `${c.tier || ''} ${c.nome}`.trim()])]); sel.value = fixa; sel.addEventListener('change', () => { fixa = sel.value; ver(); });
+    const abas = el('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de item' }, Object.entries(GRUPOS).map(([k, [n]]) => el('button', { class: 'tab', 'data-k': k, onclick: () => { aba = k; q.value = ''; lista(); } }, n)));
+    const conta = quantos, mais = somar, menos = tirar;
+    function lista() {
+      abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === aba)); const t = limpo(q.value).trim();
+      const l = t ? Object.values(GRUPOS).flatMap(g => g[1]).filter(n => limpo(nomeItem(n) + ' ' + n).includes(t)) : GRUPOS[aba][1];
+      grade.replaceChildren(...(l.length ? l.map(n => el('button', { 'data-n': n, title: 'Clique para somar, botão direito para tirar', onclick: () => mais(n), oncontextmenu: e => { e.preventDefault(); menos(n); } }, el('span', { class: 'comselo' }, icone(n), el('i', { class: 'qtd', hidden: '' })), el('b', {}, nomeItem(n)))) : [vazio('Nenhum item com esse nome.')])); pintar();
+    }
+    const pintar = () => grade.querySelectorAll('[data-n]').forEach(b => { const k = conta(b.dataset.n), i = b.querySelector('.qtd'); b.setAttribute('aria-pressed', k > 0); i.textContent = k; i.hidden = k < 1; });
+    function ver() {
+      pintar(); meus.replaceChildren(...[...new Set(tenho)].map(n => el('button', { class: 'marca1', title: 'Tirar um', onclick: () => menos(n) }, icone(n), nomeItem(n) + (conta(n) > 1 ? ` ${conta(n)}x` : ''), ' ×')), ...controles().filter(Boolean), ...criador(T.comps.find(x => x.id === fixa)));
+      const c = T.comps.find(x => x.id === fixa);
+      if (c) return saida.replaceChildren(el('div', { class: 'p-topo' }, el('h2', {}, selo(c.tier), ' ' + c.nome), usar ? btn('Usar no overlay', () => usar(c)) : null, el('a', { class: 'acao', href: '#comps-' + c.id }, 'Abrir comp')), el('div', { class: 'p-par' }, par(c, tenho).map(m => cartao(m, tenho))), ...outros(c));
+      if (!tenho.length && !postos.length) return saida.replaceChildren(vazio('Marque o que você tem e veja em quem usar. Com uma comp escolhida, a resposta é só dela.'));
+      const l = T.comps.flatMap(x => par(x, tenho)).filter(m => m.valor > 0).sort((a, b) => b.valor - a.valor || ordem(a.c.tier) - ordem(b.c.tier)), vistos = new Set(), unicos = p => l.filter(m => m.papel === p && !vistos.has(p + m.quem) && vistos.add(p + m.quem)).slice(0, 4);
+      const bloco = p => { const u = unicos(p); return el('section', {}, el('h2', {}, p === 'carry' ? 'Melhores carregadores para isso' : 'Melhores tanques para isso'), ...(u.length ? u.map((m, i) => { const k = cartao(m, tenho.filter(n => m.usados.includes(n))); k.querySelector('header').append(el('a', { class: 'p-de', href: '#comps-' + m.c.id }, selo(m.c.tier), ' ' + m.c.nome)); if (!i) k.classList.add('p-um'); return k; }) : [vazio('Nenhum do guia aproveita o que você marcou.')])); };
+      saida.replaceChildren(el('div', { class: 'p-par' }, bloco('carry'), bloco('tank')));
+    }
+    // os demais campeões da comp que levam item, só quando há algo marcado que serve neles
+    const outros = c => { const l = Object.keys(c.itens).filter(k => k !== c.carregador && k !== tanque(c) && normais(c, k).length).concat([...new Set(c.fases.final.map(u => u.nome))].filter(k => dele(k).length && !normais(c, k).length)).map(k => ({ papel: 'apoio', ...montar(c, k, tenho) })).filter(m => m.valor > 0); return l.length ? [el('h2', { class: 'p-tit' }, 'Outros campeões que aproveitam'), el('div', { class: 'p-par' }, l.map(m => cartao(m, tenho)))] : []; };
+    ver.no = saida; ouvintes.add(ver); q.addEventListener('input', lista); lista(); ver();
+    return [band(el('h1', {}, 'Montar itens'), el('p', { class: 'nota' }, 'Marque componentes, artefatos, radiantes, emblemas e itens prontos. Clique de novo para somar. Quando der, clique em Montar: as peças saem daqui e o item ocupa a vaga do campeão.'), el('div', { class: 'filtros' }, sel, abas, q), grade, meus), claro(saida),
+      band(el('p', { class: 'nota' }, 'Itens e artefatos por campeão vêm das fontes de cada comp. A mesma peça pode servir a mais de um campeão. Quem é o tanque, a ordem de prioridade e os radiantes por campeão são sugestão nossa. O guia não lê a partida: só usa o que você marca.'))];
+  }
+  return { pagina, barra, agora, destacar, seguir };
+};

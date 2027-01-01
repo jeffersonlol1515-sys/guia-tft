@@ -25,7 +25,7 @@ let fase = 'final', sair = null;
 $('legal').textContent = AVISO;
 $('links').append(...[['about', 'About (English)'], ['termos', 'Termos de uso'], ['privacidade', 'Privacidade']].map(([k, n]) => el('a', { href: '#' + k }, n)));
 if (window.GUIA_APP?.publico) delete PAG.ideia;
-let extra = null; // páginas e botões a mais da janela do app (app/app.js)
+let extra = null; // páginas e botões a mais, de app/app.js. No site, extra.web é verdadeiro
 
 const chips = (nome, l) => { const g = el('div', { class: 'chips', role: 'group', 'aria-label': nome }, l.map(([v, n], i) => el('button', { class: 'tab', 'aria-pressed': !i, onclick: e => { g.value = v; g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); g.dispatchEvent(new Event('input')); } }, n))); g.value = ''; return g; };
 function filtravel(filtros, grade, lista, desenha, nada) {
@@ -55,11 +55,13 @@ function palco3d() {
   addEventListener('pointermove', gira); sair = () => { clearInterval(tempo); removeEventListener('pointermove', gira); };
   return { fundo, cena: el('div', { class: 'show' }, cena, nome), fila };
 }
+const porta = (k, comp, t, d) => { const c = T.comps.find(x => x.id === comp) || T.comps[0]; return el('a', { class: 'porta', href: '#' + k, style: luzes(c.id) + ';--s:' + artes(c) }, el('h2', {}, t), el('p', {}, d)); };
 function inicio() {
   const p = palco3d();
-  return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#aprimoramentos' }, 'Aprimoramentos'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
+  return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#pecas' }, 'Montar itens'), el('a', { class: 'acao', href: '#achar' }, 'Achar comp'))), p.cena), p.fila),
     band(el('h2', {}, 'Escolha uma comp'), ...mapa()),
-    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: luzes('qiyana-evelynn') + ';--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#baixar', style: luzes('jax-seraphine') + ';--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'App para Windows'), el('p', {}, 'O mesmo guia no seu computador e por cima do jogo.' + (window.GUIA_APP?.download ? '' : ' O download abre depois da análise da Riot.')))))];
+    claro(el('div', { class: 'portas' }, porta('pecas', 'kayle-jazz', 'Montar itens', 'Marque os componentes que você tem, veja o que dá para fazer e o tier de cada item em cada campeão.'), porta('achar', 'aurora-locke', 'Achar comp', 'Parta de um aprimoramento, artefato, emblema, item ou campeão e veja as comps que aproveitam.'),
+      porta('montador', 'qiyana-evelynn', 'Planejador', 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.'), porta('baixar', 'jax-seraphine', 'App para Windows', 'O mesmo guia no seu computador e por cima do jogo.' + (window.GUIA_APP?.download ? '' : ' O download abre depois da análise da Riot.'))))];
 }
 
 function comps(id) {
@@ -68,11 +70,12 @@ function comps(id) {
   return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
       el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
       el('button', { class: 'acao', onclick: () => { salvar(daComp(c, fase)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
-    ...(extra?.resumo(c) || []),
+    ...(extra?.resumo?.(c) || []),
     ...(c.condicao ? [claro(el('div', { class: 'muda' }, c.condicao.aprimoramento ? el('img', { src: Nucleo.iconeAug(c.condicao.aprimoramento), alt: '' }) : null, el('div', {}, el('h2', {}, c.condicao.aprimoramento ? `Jogue só com o aprimoramento “${Nucleo.nomeCondicao(c)}”` : 'Jogue só se tiver ' + Nucleo.nomeCondicao(c)), el('p', {}, c.condicao.aprimoramento ? Nucleo.textoAug(c.condicao.aprimoramento) : ''), c.condicao.aprimoramento ? el('p', { class: 'nota' }, 'O tabuleiro e os itens abaixo já são os da comp com esse aprimoramento.') : null)))] : []),
     ...(irmas.length > 1 ? [band(el('h2', {}, 'Variações desta comp'), el('nav', { class: 'vizinhas' }, irmas.map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, selo(x.tier), ' ' + x.nome)))) ] : []),
     band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, el('div', { class: 'tabs' }, Object.entries(FASES).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === fase, onclick: () => { fase = k; desenhar(); } }, n))), tabuleiro(us, null, c), traits(us.map(u => u.nome))),
       el('div', {}, el('h2', {}, 'Campeões para comprar'), loja(c), ajuda, ...(c.semCodigo?.length ? [vazio(`O código vai sem ${c.semCodigo.join(' e ')}, que ainda não tem número conhecido no TFT.`)] : []), ...(c.flex?.length ? [el('h2', { style: 'margin-top:26px' }, 'Peças que você pode trocar'), Nucleo.trocas(c)] : []), el('h2', { style: 'margin-top:26px' }, 'Posicionamento'), el('p', {}, c.posicionamento), vazio('O tabuleiro final segue as casas do guia consultado. ' + (c.midNosso ? 'A fonte dá os campeões do early, mas não o mid: o mid é montagem nossa, com as peças que ligam mais traits. Nos dois, a posição é sugestão.' : 'No early e no mid, a coluna é uma sugestão.'))))),
+    ...(extra?.web ? [extra.marcar(c)] : []),
     claro(el('div', { class: 'trio' }, el('div', {}, el('h2', {}, 'Plano de jogo'), plano(c)), el('div', {}, el('h2', {}, 'Quando subir de nível'), niveis(c)), c.desbloqueios.length ? el('div', {}, el('h2', {}, 'Desbloqueios'), c.desbloqueios.map(d => el('p', {}, d))) : null)),
     band(el('h2', {}, 'Itens principais e alternativas'), itens(c)),
     ...(c.especiais ? [claro(el('h2', {}, 'Se você tiver um artefato, radiante ou emblema'), especiais(c), fonteTier())] : []),
@@ -98,7 +101,7 @@ function pagItens(id) {
   const ver = (i, b) => { marca(b);
     const quem = i.emblema ? especiaisPag.comEmblema(i.nome) : T.comps.flatMap(c => Object.keys(c.itens).filter(n => c.itens[n].includes(i.nome) || c.alternativas[n]?.includes(i.nome)).map(n => [n, c]));
     det.replaceChildren(el('div', { class: 'topo2' }, icone(i.nome), el('div', {}, el('h2', { style: 'margin:0' }, nomeItem(i.nome)), el('div', { class: 'partes' }, i.receita.map(icone)))), el('p', {}, i.efeito + '.'), el('p', { class: 'nota' }, i.receita.map(nomeItem).join(' + ')), el('h3', {}, 'Quem usa nas comps'), quem.length ? el('div', {}, quem.map(([n, c]) => el('p', { style: 'margin:4px 0' }, el('a', { href: '#comps-' + c.id }, n ? `${n} em ${c.nome}` : c.nome)))) : vazio('Nenhuma comp do guia usa este item.'),
-      i.emblema ? el('button', { class: 'acao', style: 'margin-top:14px', onclick: () => $('emb-' + slug(i.nome.slice(0, -7)))?.scrollIntoView({ behavior: 'smooth' }) }, 'Ver mais deste emblema') : null); };
+      i.emblema ? el('button', { class: 'acao', style: 'margin-top:14px', onclick: () => $('emb-' + slug(i.nome.slice(0, -7)))?.scrollIntoView({ behavior: 'smooth' }) }, 'Ver mais deste emblema') : ''); };
   // Um componente só: tudo o que ele forma.
   const forma = (c, b) => { marca(b); det.replaceChildren(el('div', { class: 'topo2' }, icone(c), el('div', {}, el('h2', { style: 'margin:0' }, nomeItem(c)), el('p', { class: 'nota', style: 'margin:4px 0 0' }, 'O que dá para fazer com cada componente'))),
     el('div', { class: 'forma-esp' }, C.map(o => [o, acha(c, o)]).filter(x => x[1]).map(([o, i]) => el('button', { onclick: () => ver(i) }, icone(o), el('span', { 'aria-hidden': 'true' }, '='), icone(i.nome), el('span', {}, el('b', {}, nomeItem(i.nome)), el('small', {}, 'com ' + nomeItem(o))))))); };
@@ -198,7 +201,7 @@ function montador(cod) {
     const nomes = [...new Set(time.map(x => x.nome))]; sin.replaceChildren(...(nomes.length ? [traits(nomes)] : []));
     const com = nomes.filter(n => T.codigos[n]), faltam = nomes.filter(n => !T.codigos[n]), vao = com.slice(0, 10), cod = '02' + vao.map(n => T.codigos[n]).join('').padEnd(30, '0') + 'TFTSet' + T.set;
     acoes.replaceChildren(el('span', { class: 'conta1' }, el('b', {}, time.length), time.length === 1 ? ' campeão' : ' campeões'),
-      bt('Copiar para o TFT', e => copiar(cod, e.currentTarget, aviso, 'Código copiado'), !vao.length, 'marcar'), bt('Copiar link', e => copiar((extra ? extra.site : location.href.split('#')[0]) + '#montador-' + paraLink(time), e.currentTarget, aviso, 'Link copiado'), !time.length), ...(extra ? [bt('Salvar', e => { extra.salvarTime(time, paraLink(time)); e.currentTarget.textContent = 'Salvo'; }, !time.length)] : []),
+      bt('Copiar para o TFT', e => copiar(cod, e.currentTarget, aviso, 'Código copiado'), !vao.length, 'marcar'), bt('Copiar link', e => copiar((extra?.site ?? location.href.split('#')[0]) + '#montador-' + paraLink(time), e.currentTarget, aviso, 'Link copiado'), !time.length), ...(extra ? [bt('Salvar', e => { extra.salvarTime(time, paraLink(time)); e.currentTarget.textContent = 'Salvo'; }, !time.length)] : []),
       bt('Espelhar', () => { salvar(time.map(x => ({ ...x, coluna: 8 - x.coluna }))); foco = foco && [foco[0], 8 - foco[1]]; atualizar(); }, !time.length), bt('Desfazer', () => { time = JSON.parse(antes.pop()); guardar('time', time); foco = null; atualizar(); }, !antes.length), bt('Limpar', () => { salvar([]); foco = null; atualizar(); }, !time.length));
     aviso.textContent = recado || [faltam.length ? `O código vai sem ${faltam.join(' e ')}, que ainda não tem número conhecido no TFT.` : '', com.length > 10 ? `O TFT aceita 10 campeões. Ficam de fora: ${com.slice(10).join(', ')}.` : ''].filter(Boolean).join(' '); recado = '';
     marcar();
@@ -230,10 +233,10 @@ const texto = (titulo, ...partes) => [band(el('h1', { style: 'margin-bottom:22px
 const CONTATO = () => el('p', {}, 'Dúvidas: ', el('a', { href: 'https://github.com/jeffersonlol1515-sys/guia-tft/issues', target: '_blank', rel: 'noopener' }, 'abra um chamado no GitHub'), '.');
 const about = () => texto('About Guia TFT',
   ['', 'Guia TFT is a free Teamfight Tactics guide in Brazilian Portuguese: a website and a Windows overlay that show the same static content.'],
-  ['What players see', 'Team comps with early, mid and final boards, positioning, recommended items, alternative items, artifacts, radiant items, emblems and augments that fit each comp, leveling plans, champions, traits and an item recipe table. Some comps depend on one augment and are listed apart, with their own fixed board and items. On the website, players can filter this fixed list by champion, trait, item or augment; the filter is a manual search of the guide and is not part of the overlay. Players choose a comp themselves.', 'The overlay is a normal always-on-top window. It can be moved, resized, collapsed or hidden. A button copies a Team Planner code, which the player pastes into TFT.'],
+  ['What players see', 'Team comps with early, mid and final boards, positioning, recommended items, alternative items, artifacts, radiant items, emblems and augments that fit each comp, leveling plans, champions, traits and an item recipe table. Some comps depend on one augment and are listed apart, with their own fixed board and items. On the website, players can filter this fixed list by champion, trait, item or augment; the filter is a manual search of the guide and is not part of the overlay. Players can also tick, by hand, the item components they want to check. The site then shows which recipes those components make and which champions in the guide use them, with a letter that rates the item on each champion. That letter is our own editorial opinion, computed only from the item lists in the guide. Nothing is read from the game, and this tool is not part of the overlay. Players choose a comp themselves.', 'The overlay is a normal always-on-top window. It can be moved, resized, collapsed or hidden. A button copies a Team Planner code, which the player pastes into TFT.'],
   ['What it does not do', 'No win rates or average placements. No opponent tracking, scouting or matchup prediction. No advice based on the current game state. It does not read game memory, capture the screen or automate any input.'],
   ['Data', 'Names, costs and images come from Riot Data Dragon. The larger champion art is the official Set 19 art, taken from the game files through CommunityDragon. Comps are reviewed after each patch. Tier letters (S to D) for comps, items and augments are editorial opinions published by the guides credited on the Tiers page, fixed for the patch. They are not statistics and they do not react to a live game. The product does not call the Riot Games API and does not ask for a Riot account.'],
-  ['Planned, not active', 'The in-game simulation on this site shows frames around shop champions that belong to the comp the player picked. This is a mock-up. In a live game it would need Overwolf shop data, and it will stay off unless Overwolf and Riot approve it.', extra ? null : el('a', { href: '#simulacao' }, 'Open the simulation')],
+  ['Planned, not active', 'The in-game simulation on this site shows frames around shop champions that belong to the comp the player picked. This is a mock-up. In a live game it would need Overwolf shop data, and it will stay off unless Overwolf and Riot approve it.', extra?.site != null ? null : el('a', { href: '#simulacao' }, 'Open the simulation')],
   ['Legal', 'Guia TFT is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.']);
 const termos = () => [...texto('Termos de uso',
   ['', 'O Guia TFT é gratuito. Ao usar o site ou o app, você concorda com estes termos.'],
@@ -243,18 +246,18 @@ const termos = () => [...texto('Termos de uso',
   ['Riot Games', AVISO]), band(CONTATO())];
 const privacidade = () => [...texto('Privacidade',
   ['', 'O Guia TFT não pede cadastro, não pede sua conta da Riot e não tem anúncios nem ferramentas de análise de visitas.'],
-  ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. No app, também as comps salvas e o diário que você escreve. Nada disso é enviado para nós.'],
+  ['O que fica no seu computador', 'O tabuleiro do planejador, as comps e os times salvos, o diário que você escreve, os itens que você marca e as preferências do overlay, como tamanho, posição e comp escolhida. Nada disso é enviado para nós.'],
   ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados e telas novos no nosso site ao abrir e a cada 6 horas.'],
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
 // A simulação saiu do menu a pedido do Jefferson. O endereço continua, com atalho só em #about, porque a Riot está analisando essa moldura.
 const OCULTAS = ['about', 'termos', 'privacidade', 'simulacao'];
 const PAGINAS = { inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, baixar, about, termos, privacidade, ideia: () => paginaIdeia({ el, band, claro }, f => { sair = f; }) };
 extra = window.AppGuia?.({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, retrato, rosto, pintura, artes, luzes, palco3d, cartaz, vazio, dia, opcoes, desenhar: () => desenhar() });
-if (extra) { for (const k of ['ideia', 'baixar']) delete PAG[k]; Object.assign(PAG, extra.nomes); Object.assign(PAGINAS, extra.paginas); Object.assign(LUZ, extra.luzes); }
+if (extra) { if (!extra.web) for (const k of ['ideia', 'baixar']) delete PAG[k]; Object.assign(PAG, extra.nomes); Object.assign(PAGINAS, extra.paginas); Object.assign(LUZ, extra.luzes); }
 function desenhar() {
-  const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || (OCULTAS.includes(p) && !(extra && p === 'simulacao')) ? p : 'inicio', foc = document.activeElement?.id;
+  const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || (OCULTAS.includes(p) && !(extra && !extra.web && p === 'simulacao')) ? p : 'inicio', foc = document.activeElement?.id;
   sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
-  if (extra) extra.nav(pag); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
+  if (extra) extra.nav(pag, PAG); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
   $('pagina').replaceChildren(...PAGINAS[pag](r.join('-')));
   document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', simulacao: 'Simulação do overlay', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
   const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;
