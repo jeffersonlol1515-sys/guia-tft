@@ -64,7 +64,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
     return l;
   }
   // Os itens de um campeão: primeiro os que já estão feitos, depois os ideais que ainda faltam, até 3.
-  const naVaga = (q, ideais) => { const f = dele(q), b = f.map(p => base1(p.n)); return [...f.map(p => ({ n: p.n, p })), ...(f.some(p => p.n === LADRAO) ? [] : ideais.filter(n => !b.includes(n)).map(n => ({ n })))].slice(0, Math.max(3, f.length)); };
+  const naVaga = (q, ideais) => { const f = dele(q), b = f.map(p => base1(p.n)); return [...f.map(p => ({ n: p.n, p })), ...(f.some(p => p.n === LADRAO) ? [] : ideais.filter(n => { const i = b.indexOf(n); if (i >= 0) b.splice(i, 1); return i < 0; }).map(n => ({ n })))].slice(0, Math.max(3, f.length)); };
   const feito = n => el('span', { class: 'ok1', title: nomeItem(n) + ', já feito' }, icone(n));
   function time(c) {
     const nomes = [...new Set([c.carregador, tanque(c), ...Object.keys(c.itens).filter(q => c.itens[q].length), ...c.fases.final.map(u => u.nome).filter(q => dele(q).length)])].filter(q => q && (c.itens[q]?.length || dele(q).length));
