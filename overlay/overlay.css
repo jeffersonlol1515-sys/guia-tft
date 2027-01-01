@@ -71,3 +71,7 @@ header .nomes button,#esconder,.nomes .solta{-webkit-app-region:no-drag;width:au
 .ic.es{width:14px;height:8px;border-width:0 0 2px;border-radius:0 0 50% 50%}.ic.gu{width:13px;height:13px;border-radius:3px;border-left-width:5px}
 #mini .nomes .solta{font-size:11px;height:24px;padding:0 7px;gap:5px;flex:none}[data-modo=faixa] #mini .nomes{flex-direction:column;gap:4px;width:84px}[data-modo=faixa] #mini .nomes .solta{justify-content:flex-start;height:31px}
 [data-modo=ampliado] header{display:flex;align-items:center;gap:10px}[data-modo=ampliado] .l1{display:contents}[data-modo=ampliado] header .nomes{margin:0}[data-modo=ampliado] #esconder{order:9}
+
+/* escondido: só o símbolo do app */
+[data-modo=icone]::before,[data-modo=icone]::after{display:none}[data-modo=icone]{padding:0}[data-modo=icone] #mini{padding:0;justify-content:center;-webkit-app-region:no-drag}
+#simbolo{width:52px;height:52px;padding:0;touch-action:none;filter:drop-shadow(0 2px 5px #000c);opacity:.88;transition:opacity .15s,transform .15s}#simbolo svg{display:block;width:100%;pointer-events:none}#simbolo:hover{opacity:1;transform:scale(1.07)}

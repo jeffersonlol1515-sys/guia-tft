@@ -66,6 +66,16 @@ function faixa(c) {
   return el('div', { class: 'fila-comp', style: `--com:${com.length};--resto:${sem.length}fr` }, com.map(n => el('div', { class: 'leva' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n) }, carta(n), el('div', { class: 'ideais' }, itens(n).map(icone)))),
     sem.length ? el('div', { class: 'apoio' }, sem.map(carta)) : null);
 }
+// Ícone que fica na tela com o overlay escondido. Clique abre, arrastar muda de lugar, botão direito abre o menu.
+function simbolo() {
+  const b = el('button', { id: 'simbolo', title: 'Mostrar o overlay. Arraste para mudar de lugar.', 'aria-label': 'Mostrar o overlay' }), J = window.janela; let de = null, andou = false;
+  b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1l13 7.5v15L16 31 3 23.5v-15z" fill="#ff6b57"/><path d="M16 7l7.8 4.5v9L16 25l-7.8-4.5v-9z" fill="#140c33"/><path d="M16 11l4.3 2.5v5L16 21l-4.3-2.5v-5z" fill="#fff"/></svg>';
+  b.onpointerdown = e => { if (e.button) return; de = [e.screenX, e.screenY]; andou = false; b.setPointerCapture(e.pointerId); J?.arrastar?.('pega'); };
+  b.onpointermove = e => { if (!de) return; if (andou || Math.hypot(e.screenX - de[0], e.screenY - de[1]) > 4) { andou = true; J?.arrastar?.('move'); } };
+  b.onpointerup = b.onpointercancel = () => { if (de && andou) J?.arrastar?.('solta'); de = null; };
+  b.onclick = () => { if (!andou) J?.mostrar?.(true); andou = false; }; b.oncontextmenu = e => { e.preventDefault(); J?.menuIcone?.(); };
+  return b;
+}
 function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
   const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }), 'Abrir');
@@ -73,11 +83,11 @@ function mini() {
   return modo === 'faixa' ? [el('div', { class: 'nome' + (c.nome.split(' ').some(p => p.length > 11) ? ' longo' : '') }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', { class: 'nomes' }, abrir, outro, some)] : [r, el('div', { class: 'nome' }, c.nome), el('div', { class: 'nomes' }, abrir, some)];
 }
 function desenhar() {
-  const pequeno = modo === 'pilula' || modo === 'faixa', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
+  const pequeno = modo === 'pilula' || modo === 'faixa' || modo === 'icone', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;
   document.body.dataset.modo = modo;
   document.querySelector('header').hidden = $('corpo').hidden = $('rodape').hidden = pequeno; $('mini').hidden = !pequeno;
   $('voltar').hidden = !comp || modo === 'ampliado'; $('ampliar').lastChild.textContent = modo === 'ampliado' ? 'Reduzir' : 'Ampliar';
-  if (pequeno) return $('mini').replaceChildren(...mini());
+  if (pequeno) return $('mini').replaceChildren(...(modo === 'icone' ? [simbolo()] : mini()));
   $('corpo').replaceChildren(...conteudo()); $('corpo').scrollTop = topo; if (modo === 'ampliado') [...$('corpo').children].forEach((e, i) => e.scrollTop = rol[i] || 0);
 }
 function trocar(m) { if (m === modo) return; modo = m; desenhar(); avisar(); }
