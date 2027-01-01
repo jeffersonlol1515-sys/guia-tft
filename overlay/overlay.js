@@ -1,11 +1,12 @@
 {
-const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, trocas, nomeCondicao, textoAug, especiais, aprimoramentos, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
+const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, selo, trocas, nomeCondicao, textoAug, especiais, aprimoramentos, porNivel, noNivel, plano, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
 const ABAS = { times: 'Times', inicio: 'Início rápido', unidades: 'Unidades', itens: 'Itens', traits: 'Traits', aprimoramentos: 'Aprimoramentos', componentes: 'Componentes', dicas: 'Dicas' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
-let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'inicio', abaFaixa = ABAS[ler('aba-faixa')] ? ler('aba-faixa') : 'times', fase = FASES[ler('fase')] ? ler('fase') : 'early', modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
+let comp = T.comps.find(c => c.id === ler('comp', window.janela?.inicial)) || null, aba = ABAS[ler('aba')] ? ler('aba') : 'inicio', abaFaixa = ABAS[ler('aba-faixa')] ? ler('aba-faixa') : 'times', nv = +ler('nv', 4) || 4, modo = 'painel', ajuda = false, copiou = true, estado = 'indisponivel', busca = '', estilo = '';
 $('patch').textContent = `Set ${T.set} · ${T.patch}`;
 const botoes = (o, atual, f, cls = '') => el('div', { class: 'tabs ' + cls }, Object.entries(o).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === atual, onclick: () => { f(k); desenhar(); } }, n)));
+const mapa = c => Nucleo.mapa(c, nv, n => { nv = n; gravar('nv', n); desenhar(); });
 const avisar = () => window.janela?.comp(comp ? { id: comp.id, ids: comp.fases.final.map(u => ids[u.nome]).filter(Boolean), carregador: ids[comp.carregador] } : null);
 const ir = m => { if (window.janela) window.janela.modo(m); else trocar(m); };
 function escolher(c) { comp = c; ajuda = false; gravar('comp', c?.id); avisar(); desenhar(); if (modo === 'painel') $('corpo').scrollTop = 0; }
@@ -47,10 +48,10 @@ const unidades = c => el('div', { class: 'fichas' }, [...c.fases.final.map(u => 
 const sinergias = c => el('div', { class: 'fichas' }, Nucleo.calcularTraits(c.fases.final.map(u => u.nome)).map(t => el('div', { class: 'ficha1 sin' + (t.ativo ? ' on' : '') }, Nucleo.icTrait(t.nome), el('div', {}, el('b', {}, `${t.total} ${Nucleo.nomeTrait(t.nome)}`), el('small', {}, t.ativo ? 'Ativa' : t.proximo ? `Falta ${t.proximo - t.total}` : '')),
   el('span', {}, c.fases.final.map(u => u.nome).filter(n => porNome.get(n).traits.includes(t.nome)).map(n => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); r.title = n; return r; })))));
 const P = {
-  times: () => { const us = comp.fases[fase], vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
+  times: () => { const us = noNivel(comp, nv).us, vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
     ...(comp.condicao ? [el('p', { class: 'condicao' }, el('b', {}, 'Só com ' + nomeCondicao(comp)), comp.condicao.aprimoramento ? ' ' + textoAug(comp.condicao.aprimoramento) : '')] : []),
-    ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), botoes(FASES, fase, k => { fase = k; gravar('fase', k); }, 'fases'), tabuleiro(us, null, comp), traits(us.map(u => u.nome)), ...(comp.midNosso && fase !== 'final' ? [el('p', { class: 'nota' }, fase === 'mid' ? 'Mid montado por nós com as peças do early e do final da fonte.' : 'Campeões da fonte, posição sugerida.')] : []), el('h3', {}, 'Time de cada nível'), times(comp)]; },
-  inicio: () => [el('h3', {}, 'Time do começo'), tabuleiro(comp.fases.early, null, comp), el('h3', {}, 'Quando upar'), niveis(comp), ...essencial(comp)],
+    ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), ...mapa(comp), traits(us.map(u => u.nome)), el('h3', {}, 'Todos os níveis'), times(comp)]; },
+  inicio: () => [...(modo === 'ampliado' ? [] : [el('h3', {}, 'Time de cada nível'), ...mapa(comp)]), ...essencial(comp)],
   unidades: () => [unidades(comp), el('h3', {}, 'Campeões para comprar'), loja(comp), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : []), ...desbloqueios()],
   itens: () => { const t = Nucleo.comArtefato(comp); return [itens(comp), ...(t.length ? [el('h3', {}, 'Com artefato, complete assim'), ...t, el('p', { class: 'aviso' }, 'Artefatos da fonte. Os outros dois são os primeiros itens da comp, sugestão nossa.')] : []), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()]; },
   aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
@@ -86,24 +87,15 @@ function faixa(c) {
   return el('div', { class: 'peoes' }, us.map(n => el('div', { class: 'peao' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n), 'data-quem': n }, el('i', { class: 'est', title: c.tresEstrelas.includes(n) ? 'Objetivo da comp: 3 estrelas' : '' }, c.tresEstrelas.includes(n) ? '★★★' : ''),
     el('div', { class: 'foto', title: n }, retrato(n)), itensFaixa(n, itens(n)), el('b', {}, nomeCurto(n)))));
 }
-// Time de cada nível. O guia traz o early (4), o mid (6) e o final. Os níveis do meio são sugestão nossa: quem já está no time fica, depois entra quem leva item, depois o mais barato.
-function porNivel(c) {
-  const f = k => c.fases[k].map(u => u.nome), early = f('early'), mid = f('mid'), fim = f('final'), custo = n => porNome.get(n).custo, leva = n => !!c.itens[n]?.length;
-  const parte = (alvo, antes, q) => [...alvo].sort((a, b) => antes.includes(b) - antes.includes(a) || leva(b) - leva(a) || custo(a) - custo(b)).slice(0, q), l = [{ n: early.length, quem: early }];
-  for (let n = early.length + 1; n < mid.length; n++) l.push({ n, quem: parte(mid, l.at(-1).quem, n), nossa: true });
-  l.push({ n: mid.length, quem: mid });
-  for (let n = mid.length + 1; n < fim.length; n++) l.push({ n, quem: parte(fim, l.at(-1).quem, n), nossa: true });
-  l.push({ n: fim.length, quem: fim, final: true }); return l;
-}
 function times(c) {
-  const l = porNivel(c), maior = Math.max(...l.map(x => x.quem.length));
-  return el('div', { class: 'grade-nv', style: `--lin:${62 + maior * 44}px` }, l.map(x => el('div', { class: 'nivel' + (x.final ? ' fim' : '') }, el('div', { class: 'nv' }, el('b', {}, 'Nv ' + x.n), el('small', {}, x.final ? 'Final' : c.niveis[x.n] ? 'no ' + c.niveis[x.n] : ''), x.nossa ? el('em', { title: 'O guia não traz este nível. É sugestão nossa, entre uma fase e outra.' }, 'sugestão') : null),
-    [...x.quem].sort((a, b) => porNome.get(a).custo - porNome.get(b).custo).map(n => el('div', { class: 'peao', style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, nomeCurto(n)))))));
+  const l = porNivel(c).filter(x => !x.sobra), maior = Math.max(...l.map(x => x.us.length));
+  return el('div', { class: 'grade-nv', style: `--lin:${62 + maior * 44}px` }, l.map(x => el('div', { class: 'nivel' + (x.final ? ' fim' : '') }, el('div', { class: 'nv' }, el('b', {}, 'Nv ' + x.n), el('small', {}, x.final ? 'Final' : x.quando ? 'no ' + x.quando : ''), x.nossa ? el('em', { title: 'O guia não traz este nível. É sugestão nossa, entre uma fase e outra.' }, 'sugestão') : null),
+    x.us.map(u => u.nome).sort((a, b) => porNome.get(a).custo - porNome.get(b).custo).map(n => el('div', { class: 'peao', style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, nomeCurto(n)))))));
 }
 // As abas do guia dentro da faixa. O conteúdo é o mesmo do painel e é fixo por comp.
 function gaveta(c) {
   if (!comp) comp = c;
-  return el('div', { class: 'times' }, botoes(ABAS, abaFaixa, k => { abaFaixa = k; gravar('aba-faixa', k); }, 'abas'), el('div', { class: 'dentro g-' + abaFaixa }, ...(abaFaixa === 'times' ? [times(c)] : P[abaFaixa]())));
+  return el('div', { class: 'times' }, botoes(ABAS, abaFaixa, k => { abaFaixa = k; gravar('aba-faixa', k); }, 'abas'), el('div', { class: 'dentro g-' + abaFaixa }, ...P[abaFaixa]()));
 }
 // A faixa sempre preenche a janela: a escala vem da altura, e a largura que sobra vai para os campeões e os itens.
 // O tamanho começa no escolhido em No jogo. Se a pessoa arrastar a borda, vale o tamanho que ela deixou.

@@ -91,7 +91,29 @@ window.Nucleo = (() => {
   const loja = c => el('div', { class: 'loja' }, compras(c).map(n => el('div', { class: 'carta', style: '--c:' + cor(n), title: n }, retrato(n), el('b', {}, curto(n)), el('i', {}, porNome.get(n).custo))));
   const niveis = c => el('div', { class: 'niveis' }, Object.entries(c.niveis).map(([n, e]) => el('div', {}, el('b', {}, 'Nv ' + n), e)));
   const plano = c => el('ol', { class: 'plano' }, c.plano.map(p => el('li', {}, p)));
+  // Posição antes do time final: é sugestão nossa, com a mesma regra em todas as comps. Quem aguenta fica no centro da frente, e quem bate de longe fica no canto do carregador.
+  const lugar = (c, us) => {
+    const fim = new Map(c.fases.final.map(u => [u.nome, u])), leva = u => !!c.itens[u.nome]?.length, longe = c.fases.final.filter(u => u.linha === 4), k = fim.get(c.carregador), direita = k?.linha > 2 && k.coluna !== 4 ? k.coluna > 4 : longe.filter(u => u.coluna > 4).length * 2 >= longe.length;
+    const frente = us.filter(u => u.linha < 4).sort((a, b) => (fim.get(a.nome)?.coluna ?? 4) - (fim.get(b.nome)?.coluna ?? 4)), fundo = us.filter(u => u.linha === 4).sort((a, b) => (b.nome === c.carregador) - (a.nome === c.carregador) || leva(b) - leva(a)), q = frente.length, de = 4 - Math.floor((q - (direita ? 1 : 0)) / 2);
+    return [...frente.map((u, i) => ({ ...u, linha: 1, coluna: Math.max(1, de) + i })), ...fundo.map((u, i) => ({ ...u, linha: 4, coluna: direita ? 7 - i : 1 + i }))];
+  };
+  for (const c of T.comps) for (const f of ['early', 'mid']) c.fases[f] = lugar(c, c.fases[f]);
+  // Time de cada nível. O guia traz o early (4), o mid (6) e o final. Os níveis do meio são sugestão nossa: quem já está no time fica, depois entra quem leva item, depois o mais barato.
+  function porNivel(c) {
+    const { early, mid, final: fim } = c.fases, custo = u => porNome.get(u.nome).custo, leva = u => !!c.itens[u.nome]?.length, tem = (l, u) => l.some(x => x.nome === u.nome);
+    const parte = (alvo, antes, q) => [...alvo].sort((a, b) => tem(antes, b) - tem(antes, a) || leva(b) - leva(a) || custo(a) - custo(b)).slice(0, q), l = [{ n: early.length, us: early }];
+    for (let n = early.length + 1; n < mid.length; n++) l.push({ n, us: lugar(c, parte(mid, l.at(-1).us, n)), nossa: true });
+    l.push({ n: mid.length, us: mid, nossa: !!c.midNosso });
+    for (let n = mid.length + 1; n < fim.length; n++) l.push({ n, us: parte(fim, l.at(-1).us, n), nossa: true, casas: true });
+    l.push({ n: fim.length, us: fim, final: true, casas: true });
+    for (const n of Object.keys(c.niveis).map(Number).sort((a, b) => a - b)) if (n > fim.length) l.push({ n, us: fim, final: true, casas: true, sobra: true });
+    return l.map(x => ({ ...x, quando: c.niveis[x.n] || '' }));
+  }
+  const noNivel = (c, nv) => { const l = porNivel(c); return nv ? l.filter(x => x.n <= nv).pop() || l[0] : l.find(x => x.final); };
+  // O tabuleiro com um botão por nível.
+  const mapa = (c, nv, mudar) => { const x = noNivel(c, nv); return [el('div', { class: 'nvs', role: 'group', 'aria-label': 'Nível' }, porNivel(c).map(y => el('button', { type: 'button', 'aria-pressed': y.n === x.n, title: y.final ? 'Time final' : 'Time do nível ' + y.n, onclick: () => mudar(y.n) }, el('b', {}, 'Nv ' + y.n), el('small', {}, y.quando || (y.final ? 'Final' : ' '))))),
+    tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { tanque, normais, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, plano, FASES, AVISO };
+  return { tanque, normais, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

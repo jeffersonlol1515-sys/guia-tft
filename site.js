@@ -21,7 +21,7 @@ const LUZ = { 'qiyana-evelynn': '#00a9b8 #a04bff #ff4f9e', 'jax-seraphine': '#5a
   aprimoramentos: '#8a3cff #ffb52e #2fb8ff', comps: '#6f35ff #ff3fa4 #ff8a2b', campeoes: '#2450ff #00c2e0 #b23cff', tiers: '#e0304e #ffab2e #7a35ff', itens: '#c8401a #ffb01f #e0267a', traits: '#0a8f8a #5b3cff #2fd06a', montador: '#4038f0 #00c4e8 #e63cc0', simulacao: '#8a34e8 #ff7038 #2f8cff', baixar: '#1466ff #19d3b0 #8a3cff' };
 Object.assign(LUZ, { ...window.LUZES, ...LUZ });
 const luzes = k => { const [a, b, d] = (LUZ[k] || LUZ.comps).split(' '); return `--a:${a};--b:${b};--d:${d}`; }, ilumina = k => { document.body.style.cssText = luzes(k); };
-let fase = 'final', sair = null;
+let nv = 0, sair = null;
 $('legal').textContent = AVISO;
 $('links').append(...[['about', 'About (English)'], ['termos', 'Termos de uso'], ['privacidade', 'Privacidade']].map(([k, n]) => el('a', { href: '#' + k }, n)));
 if (window.GUIA_APP?.publico) delete PAG.ideia;
@@ -66,14 +66,14 @@ function inicio() {
 
 function comps(id) {
   const c = T.comps.find(x => x.id === id); if (!c) return [band(el('h1', { style: 'margin-bottom:22px' }, `Comps do patch ${T.patch}`), ...mapa())];
-  const us = c.fases[fase], irmas = c.grupo ? T.comps.filter(x => x.grupo === c.grupo) : [c], ajuda = vazio('O botão copia o código da comp. No TFT, abra o Planejador de Equipe, cole a equipe e ligue os lembretes na partida.');
+  const nivel1 = Nucleo.noNivel(c, nv), us = nivel1.us, irmas = c.grupo ? T.comps.filter(x => x.grupo === c.grupo) : [c], ajuda = vazio('O botão copia o código da comp. No TFT, abra o Planejador de Equipe, cole a equipe e ligue os lembretes na partida.');
   return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
       el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
-      el('button', { class: 'acao', onclick: () => { salvar(daComp(c, fase)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
+      el('button', { class: 'acao', onclick: () => { salvar(daComp(c, us, nivel1.final)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
     ...(extra?.resumo?.(c) || []),
     ...(c.condicao ? [claro(el('div', { class: 'muda' }, c.condicao.aprimoramento ? el('img', { src: Nucleo.iconeAug(c.condicao.aprimoramento), alt: '' }) : null, el('div', {}, el('h2', {}, c.condicao.aprimoramento ? `Jogue só com o aprimoramento “${Nucleo.nomeCondicao(c)}”` : 'Jogue só se tiver ' + Nucleo.nomeCondicao(c)), el('p', {}, c.condicao.aprimoramento ? Nucleo.textoAug(c.condicao.aprimoramento) : ''), c.condicao.aprimoramento ? el('p', { class: 'nota' }, 'O tabuleiro e os itens abaixo já são os da comp com esse aprimoramento.') : null)))] : []),
     ...(irmas.length > 1 ? [band(el('h2', {}, 'Variações desta comp'), el('nav', { class: 'vizinhas' }, irmas.map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, selo(x.tier), ' ' + x.nome)))) ] : []),
-    band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, el('div', { class: 'tabs' }, Object.entries(FASES).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === fase, onclick: () => { fase = k; desenhar(); } }, n))), tabuleiro(us, null, c), traits(us.map(u => u.nome))),
+    band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, ...Nucleo.mapa(c, nv, n => { nv = n; desenhar(); }), traits(us.map(u => u.nome))),
       el('div', {}, el('h2', {}, 'Campeões para comprar'), loja(c), ajuda, ...(c.semCodigo?.length ? [vazio(`O código vai sem ${c.semCodigo.join(' e ')}, que ainda não tem número conhecido no TFT.`)] : []), ...(c.flex?.length ? [el('h2', { style: 'margin-top:26px' }, 'Peças que você pode trocar'), Nucleo.trocas(c)] : []), el('h2', { style: 'margin-top:26px' }, 'Posicionamento'), el('p', {}, c.posicionamento), vazio('O tabuleiro final segue as casas do guia consultado. ' + (c.midNosso ? 'A fonte dá os campeões do early, mas não o mid: o mid é montagem nossa, com as peças que ligam mais traits. Nos dois, a posição é sugestão.' : 'No early e no mid, a coluna é uma sugestão.'))))),
     ...(extra?.web ? [extra.marcar(c)] : []),
     claro(el('div', { class: 'trio' }, el('div', {}, el('h2', {}, 'Plano de jogo'), plano(c)), el('div', {}, el('h2', {}, 'Quando subir de nível'), niveis(c)), c.desbloqueios.length ? el('div', {}, el('h2', {}, 'Desbloqueios'), c.desbloqueios.map(d => el('p', {}, d))) : null)),
@@ -125,7 +125,7 @@ const sanear = t => { const casas = new Set(); return (Array.isArray(t) ? t : []
 const porJunto = new Map(T.campeoes.map(c => [junto(c.nome), c.nome])), itemJunto = new Map(T.itens.map(i => [junto(i.nome), i.nome]));
 const paraLink = t => t.map(u => [junto(u.nome), '' + u.linha + u.coluna, u.estrelas, u.itens.map(junto).join('+')].join('.')).join('_');
 const doLink = s => { try { return sanear(decodeURIComponent(s).split('_').map(x => { const [n, k, e, i] = x.split('.'); return { nome: porJunto.get(n), linha: +k?.[0], coluna: +k?.[1], estrelas: +e, itens: (i || '').split('+').map(y => itemJunto.get(y)) }; })); } catch { return []; } };
-const daComp = (c, f) => c.fases[f].map(u => ({ ...u, itens: [...(c.itens[u.nome] || [])].slice(0, 3), estrelas: f === 'final' && c.tresEstrelas.includes(u.nome) ? 3 : 1 }));
+const daComp = (c, us = c.fases.final, final = true) => us.map(u => ({ ...u, itens: [...(c.itens[u.nome] || [])].slice(0, 3), estrelas: final && c.tresEstrelas.includes(u.nome) ? 3 : 1 }));
 let time = sanear(ler('time', [])), antes = [];
 function salvar(t) { antes.push(JSON.stringify(time)); if (antes.length > 50) antes.shift(); time = t; guardar('time', time); }
 async function copiar(txt, b, aviso, feito) { try { await navigator.clipboard.writeText(txt); const t = b.textContent; b.textContent = feito; setTimeout(() => { b.textContent = t; }, 1800); } catch { aviso.textContent = 'O navegador bloqueou a cópia. Copie por aqui: ' + txt; } }
@@ -207,7 +207,7 @@ function montador(cod) {
     marcar();
   }
   const base = opcoes('base', 'Começar de uma comp', [['', 'Começar de uma comp'], ...T.comps.map(c => [c.id, c.nome])]);
-  base.addEventListener('change', () => { const c = T.comps.find(x => x.id === base.value); if (c) { salvar(daComp(c, 'final')); foco = null; larga(); atualizar(); } base.value = ''; });
+  base.addEventListener('change', () => { const c = T.comps.find(x => x.id === base.value); if (c) { salvar(daComp(c)); foco = null; larga(); atualizar(); } base.value = ''; });
   const tecla = e => { if (e.target.closest?.('input,select')) return; if (e.key === 'Escape') { larga(); foco = null; atualizar(); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel()) { e.preventDefault(); tirar(sel()); } };
   addEventListener('keydown', tecla); sair = () => removeEventListener('keydown', tecla);
   atualizar(); listar();

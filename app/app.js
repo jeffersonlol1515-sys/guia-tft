@@ -12,7 +12,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   const nomes = { achar: 'Achar comp', pecas: 'Montar itens', minhas: 'Minhas comps', diario: 'Diário', ...(WEB ? {} : { jogo: 'No jogo', novidades: 'Novidades', ajustes: 'Ajustes' }) }, NOME = { inicio: 'Início', comps: 'Comps', tiers: 'Tiers', campeoes: 'Campeões', itens: 'Itens & Emblemas', traits: 'Traits', aprimoramentos: 'Aprimoramentos', montador: 'Planejador', ...nomes };
   const desenho = k => { const s = el('span', { class: 'dz', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${DESENHO[k]}"/></svg>`; return s; };
   const comp = id => T.comps.find(c => c.id === id), btn = (t, f, cls = 'acao', p = {}) => el('button', { class: cls, onclick: f, ...p }, t);
-  let S = { visivel: false, modo: 'painel', travado: false, versao: '', revisao: 0, abrirJunto: false, comWindows: false, atalhosFora: [], ...(J?.estadoApp || {}) }, fase = 'final', tempo = 0;
+  let S = { visivel: false, modo: 'painel', travado: false, versao: '', revisao: 0, abrirJunto: false, comWindows: false, atalhosFora: [], ...(J?.estadoApp || {}) }, nv = 0, tempo = 0;
   let favoritas = ler('favoritas', []).filter(comp), times = ler('times', []), jogos = ler('diario', []), tirado = null;
   const ativa = () => comp(S.comp);
   function avisar(t) { const a = $('avisos'); a.textContent = t; a.hidden = false; clearTimeout(tempo); tempo = setTimeout(() => { a.hidden = true; }, 4200); }
@@ -72,7 +72,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
     $('doca').replaceChildren(el('div', { class: 'd-topo' }, el('b', {}, 'Overlay'), el('span', { class: 'luz' + (S.visivel ? ' on' : '') }, S.visivel ? 'Na tela' : 'Escondido')),
       ...(c ? [el('a', { class: 'd-comp', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.estilo))] : [el('div', { class: 'd-vazio' }, el('p', {}, 'Escolha uma comp para levar ao jogo.'), el('a', { class: 'acao', href: '#comps' }, 'Ver as comps'))]),
       liga(), modos(),
-      ...(c ? [el('div', { class: 'tabs d-fases', role: 'group', 'aria-label': 'Fase' }, Object.entries(FASES).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === fase, onclick: () => { fase = k; doca(); } }, n))), tabuleiro(c.fases[fase], null, c),
+      ...(c ? [...Nucleo.mapa(c, nv, n => { nv = n; doca(); }),
         el('h3', {}, 'O que você tem'), pecas1.barra(), pecas1.agora(c), el('h3', {}, 'Quando upar'), subir(c), el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, melhores(c, 6).map(aug)), ...(pecas(c).length ? [el('h3', {}, 'Artefatos'), ...pecas(c)] : []),
         btn('Copiar para o TFT', async () => avisar(await J?.copiar(c.codigo) ? 'Código copiado. Cole no Planejador de Equipe do TFT.' : 'Não consegui copiar o código.'), 'acao', { class: 'acao largo', title: 'No TFT, cole no Planejador de Equipe e ele marca a loja' })] : []));
   }
