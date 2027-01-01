@@ -49,21 +49,21 @@ window.Nucleo = (() => {
   const selo = l => l ? el('i', { class: 'selo t' + l, title: 'Tier ' + l }, l) : null;
   const receita = new Map(T.itens.map(i => [i.nome, i]));
   const dica = n => { const i = receita.get(n); return (i ? `${nomeItem(n)} = ${i.receita.map(nomeItem).join(' + ')}. ${i.efeito}` : nomeItem(n)) + (letras.get(n) ? ` (tier ${letras.get(n)})` : ''); };
-  const icone = n => !icones.itens[n] && n.endsWith(' Emblem') && icones.traits?.[n.slice(0, -7)] ? el('img', { class: 'ico', src: url(icones.traits[n.slice(0, -7)]), alt: nomeItem(n), title: dica(n) }) : icones.itens[n] ? el('img', { class: 'ico', src: url(icones.itens[n]), alt: nomeItem(n), title: dica(n) }) : el('span', { class: 'ico', title: dica(n) }, nomeItem(n).slice(0, 3));
+  const icone = n => !icones.itens[n] && n.endsWith(' Emblem') && icones.traits?.[n.slice(0, -7)] ? el('img', { class: 'ico', src: url(icones.traits[n.slice(0, -7)]), alt: nomeItem(n), title: dica(n) }) : icones.itens[n] ? el('img', { class: 'ico', 'data-ico': n, src: url(icones.itens[n]), alt: nomeItem(n), title: dica(n) }) : el('span', { class: 'ico', title: dica(n) }, nomeItem(n).slice(0, 3));
   const comSelo = n => el('span', { class: 'comselo' }, icone(n), selo(letras.get(n)));
   // Artefatos, radiantes e emblemas para quando a pessoa tiver um. Lista fixa por comp: não descobre nem pergunta o que caiu.
   const peca = (n, extra) => el('div', { class: 'peca' }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), extra ? el('small', {}, extra) : null));
   const grupo = (t, l) => l?.length ? el('div', { class: 'grupo' }, el('small', {}, t), l.map(n => peca(n))) : null;
   const especiais = c => c.especiais ? el('div', { class: 'especiais' },
     c.emblemas?.length ? el('article', { class: 'kit emblemas' }, el('h4', {}, 'Emblemas'), el('div', { class: 'grupo' }, c.emblemas.map(e => peca(e.nome, [e.quem ? 'Em ' + e.quem : e.sobe ? 'Em quem não tem a trait' : 'Em qualquer campeão', e.sobe ? `chega a ${e.sobe} na formação final` : ''].filter(Boolean).join(', '))))) : null,
-    Object.entries(c.especiais).map(([n, g]) => el('article', { class: 'kit', style: '--c:' + cor(n) }, el('h4', {}, retrato(n), n), el('div', { class: 'duplo' }, grupo('Artefatos', g.artefatos), grupo('Radiantes', g.radiantes))))) : null;
+    Object.entries(c.especiais).map(([n, g]) => el('article', { class: 'kit', 'data-quem': n, style: '--c:' + cor(n) }, el('h4', {}, retrato(n), n), el('div', { class: 'duplo' }, grupo('Artefatos', g.artefatos), grupo('Radiantes', g.radiantes))))) : null;
   // Trocas que a fonte aceita na formação final, e a condição das comps que dependem de um aprimoramento ou item.
   const trocas = c => c.flex?.length ? el('div', { class: 'trocas' }, c.flex.map(f => el('div', { class: 'troca' }, [f.entra, f.sai].filter(Boolean).flatMap((n, i) => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); return [i ? el('small', {}, 'no lugar de') : null, r, el('b', {}, n)]; })))) : null;
   const nomeCondicao = c => c.condicao ? c.condicao.aprimoramento ? nomeAug(c.condicao.aprimoramento) : c.condicao.item ? nomeItem(c.condicao.item) : c.condicao.texto : '';
   const nomeAug = k => (window.TFT_AUGS || {})[k] || k, textoAug = k => (window.TFT_AUGS_TEXTO || {})[k] || '';
   const aug = k => el('div', { class: 'aug', title: textoAug(k) }, el('span', { class: 'comselo' }, iconeAug(k) ? el('img', { src: iconeAug(k), alt: '', loading: 'lazy' }) : null, selo(letraAug.get(k))), el('b', {}, nomeAug(k)));
   const aprimoramentos = c => el('div', { class: 'augs' }, Object.entries(RARIDADES).map(([r, n]) => c.aprimoramentos?.[r]?.length ? el('section', { class: 'raridade ' + r }, el('h4', {}, n), el('div', {}, c.aprimoramentos[r].map(aug))) : null));
-  const comReceita = n => el('div', { class: 'feito' }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), el('div', { class: 'partes' }, receita.get(n).receita.map(icone))));
+  const comReceita = n => el('div', { class: 'feito', 'data-ico': n }, comSelo(n), el('div', {}, el('b', {}, nomeItem(n)), el('div', { class: 'partes' }, receita.get(n).receita.map(icone))));
   // Carregador e tanque principais. O carregador vem da fonte. O tanque é regra nossa: quem leva mais itens de defesa na comp.
   const DEFESA = new Set(['Gargoyle Stoneplate', "Warmog's Armor", 'Crownguard', 'Spirit Visage', "Protector's Vow", 'Steadfast Heart', 'Sunfire Cape', 'Evenshroud', 'Bramble Vest', "Dragon's Claw"]);
   const tanque = c => Object.entries(c.itens).filter(([q]) => q !== c.carregador).map(([q, l]) => [q, l.filter(i => DEFESA.has(i)).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -71,7 +71,7 @@ window.Nucleo = (() => {
   // Trios fixos: cada artefato indicado pela fonte com os dois primeiros itens da lista do campeão.
   const trios = (c, q) => (c.especiais?.[q]?.artefatos || []).map(a => [a, ...normais(c, q).slice(0, 2)]);
   const comArtefato = c => [[c.carregador, 'Carregador'], [tanque(c), 'Tanque']].filter(([q]) => q && trios(c, q).length).map(([q, p]) => el('div', { class: 'trios' }, el('div', { class: 'trio-quem', style: '--c:' + cor(q) }, retrato(q), el('b', {}, q), el('small', {}, p)), trios(c, q).slice(0, 4).map(t => el('div', { class: 'trio1' }, t.flatMap((n, i) => [i ? el('i', {}, '+') : null, comSelo(n)])))));
-  const itens = c => el('div', { class: 'kits' }, Object.entries(c.itens).map(([n, l]) => el('article', { class: 'kit', style: '--c:' + cor(n) },
+  const itens = c => el('div', { class: 'kits' }, Object.entries(c.itens).map(([n, l]) => el('article', { class: 'kit', 'data-quem': n, style: '--c:' + cor(n) },
     el('h4', {}, retrato(n), n), el('div', { class: 'principais' }, l.map(comReceita)),
     c.alternativas[n] ? el('div', { class: 'alt' }, el('small', {}, 'Também serve'), el('div', { class: 'linha' }, c.alternativas[n].map(comReceita))) : null)));
   // Tabela fixa, igual a uma cola impressa: não pergunta nem descobre quais componentes a pessoa tem.
