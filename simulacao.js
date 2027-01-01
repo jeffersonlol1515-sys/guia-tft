@@ -3,7 +3,7 @@ window.Simulacao = function () {
   const { T, el, cor, arte, tabuleiro } = Nucleo, ids = window.TFT_IDS || {}, L = 1600, A = 900;
   const CHANCE = [15, 20, 32, 30, 3]; // nível 8, só para o exemplo
   let comp = T.comps[0], loja = [], ouro = 54, modo = 'painel', painel = { x: 1184, y: 66 }, visto = true, naSala = [];
-  const TAM = { pilula: [236, 54], faixa: [640, 98], painel: [400, 640], ampliado: [1180, 690] };
+  const TAM = { pilula: [236, 54], faixa: [780, 124], painel: [400, 640], ampliado: [1180, 690] };
   const over = el('iframe', { id: 'foverlay', src: 'overlay/overlay.html', title: 'Overlay do Guia TFT' }), marca = el('iframe', { id: 'fmarca', src: 'overlay/marcador.html', title: 'Molduras na loja', tabindex: -1 });
   const vitrine = el('div', { class: 'vitrine' }), campo = el('div', { class: 'campo' }), saldo = el('div', { class: 'ouro' }), aviso = el('p', { class: 'nota', role: 'status' });
   const manda = (f, canal, v) => f.contentWindow?.postMessage({ guia: canal, v }, '*');

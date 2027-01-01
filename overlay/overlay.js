@@ -1,5 +1,5 @@
 {
-const { T, el, cor, retrato, tabuleiro, traits, itens, componentes, splash, loja, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
+const { T, el, cor, porNome, icone, retrato, tabuleiro, traits, itens, componentes, splash, loja, niveis, plano, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
 const ler = (k, p) => { try { return localStorage.getItem('o-' + k) ?? p; } catch { return p; } }, gravar = (k, v) => { try { v == null ? localStorage.removeItem('o-' + k) : localStorage.setItem('o-' + k, v); } catch {} };
 const ABAS = { time: 'Time', itens: 'Itens', componentes: 'Componentes', plano: 'Plano' }, ids = window.TFT_IDS || {};
 const ESTADO = { indisponivel: 'Falta a liberação da Overwolf para receber os dados da loja.', esperando: 'Pronto. Abra o TFT.', ligado: 'Ligado. A loja está sendo marcada.', admin: 'O TFT está aberto como administrador. Abra o Guia TFT do mesmo jeito.', erro: 'A Overwolf não respondeu. Use o Planejador de Equipe por enquanto.' };
@@ -46,11 +46,19 @@ function conteudo() {
   }
   return comp ? [heroi(), ajuda ? passos() : '', abas(ABAS), ...P[aba]()] : [lista(), el('p', { class: 'aviso' }, AVISO)];
 }
+// Faixa: quem leva item vem primeiro, com o carregador na frente e os itens ideais embaixo.
+function faixa(c) {
+  const us = c.fases.final.map(u => u.nome).sort((a, b) => (b === c.carregador) - (a === c.carregador) || porNome.get(a).custo - porNome.get(b).custo), itens = n => c.itens[n] || [];
+  const carta = n => el('div', { class: 'carta', style: '--c:' + cor(n), title: n }, el('div', { class: 'foto' }, retrato(n)), el('b', {}, n.replace(' & Willump', '').replace('True Damage ', 'TD ')), el('i', {}, porNome.get(n).custo));
+  const com = us.filter(n => itens(n).length), sem = us.filter(n => !itens(n).length);
+  return el('div', { class: 'fila-comp', style: `--com:${com.length};--resto:${sem.length}fr` }, com.map(n => el('div', { class: 'leva' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n) }, carta(n), el('div', { class: 'ideais' }, itens(n).map(icone)))),
+    sem.length ? el('div', { class: 'apoio' }, sem.map(carta)) : null);
+}
 function mini() {
   const c = comp || T.comps[0], r = retrato(c.carregador) || el('span', {}); r.className = 'rosto'; r.style.setProperty('--c', cor(c.carregador));
   const abrir = el('button', { class: 'solta', id: 'abrir', title: 'Abrir o painel', onclick: () => ir('painel') }, el('i', { class: 'ic' }));
   const outro = modo === 'faixa' ? el('button', { class: 'solta', title: 'Recolher', onclick: () => ir('pilula') }, el('i', { class: 'ic mn' })) : el('button', { class: 'solta', title: 'Faixa com os campeões', onclick: () => ir('faixa') }, el('i', { class: 'ic fx' }));
-  return modo === 'faixa' ? [el('div', { class: 'nome' }, c.nome), loja(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
+  return modo === 'faixa' ? [el('div', { class: 'nome' }, c.nome, el('small', {}, 'Itens ideais')), faixa(c), el('div', {}, abrir, outro)] : [r, el('div', { class: 'nome' }, c.nome), outro, abrir];
 }
 function desenhar() {
   const pequeno = modo === 'pilula' || modo === 'faixa', rol = [...$('corpo').children].map(e => e.scrollTop), topo = $('corpo').scrollTop;

@@ -43,11 +43,16 @@ body.travado::before{animation:none;background:var(--coral)}
 [data-modo=ampliado] .rostos img{width:23px;height:23px}
 [data-modo=ampliado] .tabuleiro{max-width:480px;margin-inline:auto}
 #mini{display:flex;gap:6px;padding:4px 6px;align-items:center;height:100%;-webkit-app-region:drag}
-#mini .carta,#mini .loja{-webkit-app-region:no-drag}
+#mini .carta,#mini .ideais{-webkit-app-region:no-drag}
 #mini .rosto{width:40px;height:40px;border-radius:9px;border:2px solid var(--c);flex:none}
 #mini .nome{flex:1;font:700 15px/1.1 "Arial Narrow","Segoe UI",sans-serif;overflow:hidden}
-#mini .loja{flex:1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-#mini .carta img{aspect-ratio:1.1}[data-modo=faixa] #mini .nome{flex:none;width:66px;font-size:13px}
+[data-modo=faixa] #mini .nome{flex:none;width:88px;font-size:13.5px;padding-left:4px}[data-modo=faixa] #mini .nome small{display:block;margin-top:5px;font:600 11px "Segoe UI",sans-serif;color:var(--suave)}
+.fila-comp{flex:1;display:grid;grid-template-columns:repeat(var(--com),minmax(0,1.5fr)) minmax(0,var(--resto));gap:6px;height:106px}
+.fila-comp .carta{display:flex;flex-direction:column;height:100%}.fila-comp .foto{flex:1;min-height:0}.fila-comp .foto img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 25%}.fila-comp .carta b{flex:none}
+.leva{display:grid;grid-template-rows:minmax(0,1fr) 27px;gap:3px;min-height:0}.leva>.carta{min-height:0}
+.ideais{display:flex;justify-content:center;gap:2px}.ideais .ico{--ico:auto;flex:0 1 27px;width:27px;min-width:0;height:auto;aspect-ratio:1;align-self:center;border-radius:4px;box-shadow:0 0 0 1px #04181b}
+.chefe .carta{box-shadow:0 0 0 1px #ffc53d,0 0 12px #ffc53d88}
+.apoio{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;border-left:1px solid var(--linha);padding-left:6px;min-height:0}.apoio .carta b{font-size:9px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #nova{width:auto;padding:0 10px;font-size:13px;font-weight:700;background:var(--coral);color:#240804}#nova[hidden]{display:none}
