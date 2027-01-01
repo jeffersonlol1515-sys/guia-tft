@@ -5,6 +5,8 @@
 #atalhos{display:flex;gap:2px}#atalhos a{padding:8px 13px;text-decoration:none;color:var(--suave);font-weight:600;font-size:15px;white-space:nowrap;border-radius:0 8px;corner-shape:bevel}#atalhos a:hover{color:var(--ink);background:var(--casa)}#atalhos [aria-current]{background:var(--acao);color:#240804}
 .topo #nav a{padding:7px 14px;font-size:15px}
 body{--topo:98px}html{scroll-padding-top:116px}.detalhe{top:118px}.explica{top:122px}.degrau>h2>span{top:128px}.estoque{top:114px;max-height:calc(100vh - 130px)}
+/* página da comp: mais baixa, para marcar os itens caber na primeira tela */
+#pagina .heroi{min-height:360px}#pagina .heroi,#pagina .heroi~.band{padding-block:28px}#pagina .heroi~.band h2{font-size:clamp(21px,1.9vw,26px)}
 #pagina .p-par h2{font-size:22px}.p-marcar .p-time{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 @media(max-width:900px){.topo{grid-template-columns:auto minmax(0,1fr);gap:6px 14px}.topo #busca-geral{grid-column:1/-1;grid-row:2;max-width:none}#busca-geral>kbd{display:none}#busca-geral #tudo{padding-right:14px}#atalhos{justify-content:flex-end;overflow-x:auto;scrollbar-width:none}#atalhos a{padding:8px 9px;font-size:14px}
 html{scroll-padding-top:10px}.degrau>h2>span{top:10px}.detalhe,.explica{top:auto}.estoque{top:auto;max-height:none}.p-marcar{grid-template-columns:minmax(0,1fr)}.filtros .chips{flex-wrap:wrap}.numeros{flex-wrap:wrap;gap:14px 26px}.anota{grid-template-columns:minmax(0,1fr)}

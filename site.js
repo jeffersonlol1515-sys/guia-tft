@@ -80,7 +80,6 @@ function comps(id) {
     ...(irmas.length > 1 ? [band(el('h2', {}, 'Variações desta comp'), el('nav', { class: 'vizinhas' }, irmas.map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, selo(x.tier), ' ' + x.nome)))) ] : []),
     band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, ...Nucleo.mapa(c, nv, n => { nv = n; desenhar(); }), traits(us.map(u => u.nome))),
       el('div', {}, el('h2', {}, 'Campeões para comprar'), loja(c), ajuda, ...(c.semCodigo?.length ? [vazio(`O código vai sem ${c.semCodigo.join(' e ')}, que ainda não tem número conhecido no TFT.`)] : []), ...(c.flex?.length ? [el('h2', { style: 'margin-top:26px' }, 'Peças que você pode trocar'), Nucleo.trocas(c)] : []), el('h2', { style: 'margin-top:26px' }, 'Posicionamento'), el('p', {}, c.posicionamento), vazio('O tabuleiro final segue as casas do guia consultado. ' + (c.midNosso ? 'A fonte dá os campeões do early, mas não o mid: o mid é montagem nossa, com as peças que ligam mais traits. Nos dois, a posição é sugestão.' : 'No early e no mid, a coluna é uma sugestão.'))))),
-    ...(extra?.web ? [extra.marcar(c)] : []),
     claro(el('div', { class: 'trio' }, el('div', {}, el('h2', {}, 'Plano de jogo'), plano(c)), el('div', {}, el('h2', {}, 'Quando subir de nível'), niveis(c)))),
     band(el('h2', {}, 'Itens principais e alternativas'), itens(c)),
     ...(c.especiais ? [claro(el('h2', {}, 'Se você tiver um artefato, radiante ou emblema'), especiais(c), fonteTier())] : []),
