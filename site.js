@@ -1,13 +1,15 @@
 {
 const { T, el, cor, porNome, tabuleiro, traits, itens, icone, dica, componentes, arte, icTrait, splash, loja, retrato, niveis, plano, item, nomeItem, nomeTrait, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
-const PAG = { comps: 'Comps', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Montador', simulacao: 'Overlay em jogo', ideia: 'Próxima versão', baixar: 'Baixar' };
+const PAG = { comps: 'Comps', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', simulacao: 'Overlay em jogo', ideia: 'Próxima versão', baixar: 'Baixar' };
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ''), slug = s => limpo(s).replace(/ +/g, '-');
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const band = (...f) => el('section', { class: 'band' }, f), claro = (...f) => el('section', { class: 'band claro' }, f);
 const rosto = n => { const r = retrato(n) || el('span', {}, n); r.style.setProperty('--c', cor(n)); r.title = n; return r; };
 const usa = n => T.comps.filter(c => c.fases.final.some(u => u.nome === n));
 const vazio = t => el('p', { class: 'nota' }, t);
-const cartaz = c => el('a', { class: 'cartaz', href: '#comps-' + c.id, style: '--s:' + splash(c) }, el('b', {}, c.nome), el('small', {}, c.estilo), el('div', { class: 'rostos' }, c.fases.final.map(u => rosto(u.nome))));
+const artes = (c, g = '') => `url("arte/${c.id}${g}.webp")${arte(c.carregador) ? ',' + splash(c) : ''}`;
+const fortes = c => Nucleo.calcularTraits(c.fases.final.map(u => u.nome)).filter(t => t.ativo && T.traits[t.nome]).slice(0, 3);
+const cartaz = c => el('a', { class: 'cartaz', href: '#comps-' + c.id, style: `--s:${artes(c, '-p')};--c:${cor(c.carregador)}` }, el('b', {}, c.nome), el('small', {}, c.estilo), el('div', { class: 'forca' }, fortes(c).map(t => el('span', {}, icTrait(t.nome), `${t.total} ${nomeTrait(t.nome)}`))), el('div', { class: 'rostos' }, c.fases.final.map(u => rosto(u.nome))));
 const pessoa = c => el('a', { class: 'pessoa', href: '#campeoes-' + slug(c.nome), style: '--c:' + cor(c.nome) }, el('img', { src: arte(c.nome), alt: '', loading: 'lazy' }), el('i', {}, c.custo), el('div', {}, el('b', {}, c.nome), c.traits.map(t => el('small', {}, icTrait(t), nomeTrait(t)))));
 const opcoes = (id, nome, l) => el('select', { id, 'aria-label': nome }, l.map(([v, n]) => el('option', { value: v }, n)));
 const todasTraits = [...new Set(T.campeoes.flatMap(c => c.traits))].sort((a, b) => nomeTrait(a).localeCompare(nomeTrait(b)));
@@ -26,17 +28,39 @@ function galeria() {
   const usadas = todasTraits.filter(t => T.comps.some(c => c.fases.final.some(u => porNome.get(u.nome).traits.includes(t)))), t = opcoes('tcomp', 'Trait', [['', 'Toda trait'], ...usadas.map(x => [x, nomeTrait(x)])]);
   return filtravel([q, e, t], el('div', { class: 'cartazes' }), () => T.comps.filter(c => c.estilo.startsWith(e.value) && limpo(c.nome + ' ' + c.fases.final.map(u => u.nome).join(' ')).includes(limpo(q.value)) && (!t.value || c.fases.final.some(u => porNome.get(u.nome).traits.includes(t.value)))), cartaz, 'Nenhuma comp encontrada. Tente outro nome ou limpe os filtros.');
 }
-const inicio = () => [el('section', { class: 'capa' }, el('div', { class: 'mural', 'aria-hidden': 'true' }, [...T.comps, ...T.comps].map((c, i) => el('img', { src: arte(i < 12 ? c.carregador : c.fases.final.map(u => u.nome).filter(n => n !== c.carregador)[i % 5]), alt: '' }))),
-  el('div', {}, el('h1', {}, `Guia do Set ${T.set}: ${T.nomeSet}`), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível. Patch ${T.patch}.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#simulacao' }, 'Ver o overlay em jogo')))),
-  band(el('h2', {}, 'Escolha uma comp'), ...galeria()),
-  claro(el('div', { class: 'dupla' }, el('div', {}, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do TFT. Recolha em uma pílula, deixe uma faixa com os campeões ou amplie para ver tudo.'), el('p', { class: 'nota' }, 'Versão de teste. A distribuição pública depende da aprovação da Riot.')), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#baixar' }, 'Baixar o app'), el('a', { class: 'acao', href: '#montador' }, 'Montar um tabuleiro'))))];
+// Palco da capa: a comp em pé sobre o tabuleiro, trocando sozinha até a pessoa escolher uma.
+function palco3d() {
+  const nome = el('a', { class: 'qual' }), chao = el('div', { class: 'chao' }), cena = el('div', { class: 'holo' }, chao), fundo = el('div', { class: 'telao', 'aria-hidden': 'true' }), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pos = (l, c) => `left:${((c - 1 + (l % 2 ? 0 : .5)) / 7.5 * 100).toFixed(2)}%;top:${((l - 1) * 25).toFixed(2)}%`;
+  for (let l = 1; l <= 4; l++) for (let c = 1; c <= 7; c++) chao.append(el('i', { class: 'hex', style: pos(l, c) }));
+  const fila = el('div', { class: 'setlist', role: 'group', 'aria-label': 'Comp no palco' }, T.comps.map((c, i) => el('button', { title: c.nome, 'aria-label': c.nome, style: '--c:' + cor(c.carregador), onclick: () => { clearInterval(tempo); mostra(i); } }, retrato(c.carregador))));
+  let k = 0, tempo = 0;
+  function mostra(i) {
+    k = i; const c = T.comps[i]; fundo.style.backgroundImage = artes(c);
+    chao.querySelectorAll('.pe').forEach(x => x.remove());
+    c.fases.final.forEach((u, j) => chao.append(el('div', { class: 'pe' + (u.nome === c.carregador ? ' astro' : ''), style: `${pos(u.linha, u.coluna)};--c:${cor(u.nome)};--i:${j}` }, el('i', { class: 'hex' }), el('span', {}, retrato(u.nome)))));
+    nome.href = '#comps-' + c.id; nome.replaceChildren(el('b', {}, c.nome), el('small', {}, c.estilo), el('em', {}, 'Abrir comp'));
+    fila.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  }
+  mostra(T.comps.findIndex(c => c.id === 'ahri-jazz') || 0);
+  if (!calmo) tempo = setInterval(() => { if (!document.hidden && !cena.matches(':hover')) mostra((k + 1) % T.comps.length); }, 6000);
+  const gira = e => { if (!calmo && e.pointerType === 'mouse') cena.style.setProperty('--giro', ((e.clientX / innerWidth - .5) * 14).toFixed(1) + 'deg'); };
+  addEventListener('pointermove', gira); sair = () => { clearInterval(tempo); removeEventListener('pointermove', gira); };
+  return { fundo, cena: el('div', { class: 'show' }, cena, nome), fila };
+}
+function inicio() {
+  const p = palco3d();
+  return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
+    band(el('h2', {}, 'Escolha uma comp'), ...galeria()),
+    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: '--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#simulacao', style: '--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do jogo. Veja funcionando em uma partida de exemplo. O download abre depois da análise da Riot.'))))];
+}
 
 function comps(id) {
   const c = T.comps.find(x => x.id === id); if (!c) return [band(el('h1', { style: 'margin-bottom:22px' }, `Comps do patch ${T.patch}`), ...galeria())];
   const us = c.fases[fase], ajuda = vazio('O botão copia o código da comp. No TFT, abra o Planejador de Equipe, cole a equipe e ligue os lembretes na partida.');
-  return [el('section', { class: 'band heroi', style: '--s:' + splash(c) }, el('h1', {}, c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
-      el('button', { class: 'marcar', id: 'marcar', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(c.codigo); b.textContent = 'Código copiado'; } catch { ajuda.textContent = 'Copie este código: ' + c.codigo; } } }, 'Marcar na loja'),
-      el('button', { class: 'acao', onclick: () => { salvar(us.map(u => ({ ...u, itens: [...(c.itens[u.nome] || [])], estrelas: c.tresEstrelas.includes(u.nome) ? 3 : 1 }))); location.hash = 'montador'; } }, 'Abrir no montador'))),
+  return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, el('h1', {}, c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
+      el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
+      el('button', { class: 'acao', onclick: () => { salvar(daComp(c, fase)); location.hash = 'montador'; } }, 'Abrir no planejador'))),
     band(el('div', { class: 'dupla' }, el('div', { class: 'palco' }, el('div', { class: 'tabs' }, Object.entries(FASES).map(([k, n]) => el('button', { class: 'tab', 'aria-pressed': k === fase, onclick: () => { fase = k; desenhar(); } }, n))), tabuleiro(us, null, c), traits(us.map(u => u.nome))),
       el('div', {}, el('h2', {}, 'Campeões para comprar'), loja(c), ajuda, el('h2', { style: 'margin-top:26px' }, 'Posicionamento'), el('p', {}, c.posicionamento), vazio('O tabuleiro final segue as casas do guia consultado. No early e no mid, a coluna é uma sugestão.')))),
     claro(el('div', { class: 'trio' }, el('div', {}, el('h2', {}, 'Plano de jogo'), plano(c)), el('div', {}, el('h2', {}, 'Quando subir de nível'), niveis(c)), c.desbloqueios.length ? el('div', {}, el('h2', {}, 'Desbloqueios'), c.desbloqueios.map(d => el('p', {}, d))) : null)),
@@ -68,35 +92,101 @@ function pagItens() {
 const pagTraits = () => [band(el('h1', { style: 'margin-bottom:22px' }, 'Traits e quem ativa'), el('div', { class: 'tr' }, todasTraits.filter(t => T.traits[t]).map(t => el('div', { class: 'ficha' }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'marcos' }, T.traits[t].map(m => el('span', {}, m))), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome)))))))),
   claro(el('h2', {}, 'Traits de um campeão só'), el('div', { class: 'tr' }, todasTraits.filter(t => !T.traits[t]).map(t => el('div', { class: 'ficha' }, el('h3', {}, icTrait(t), nomeTrait(t)), el('div', { class: 'rostos' }, T.campeoes.filter(c => c.traits.includes(t)).map(c => el('a', { href: '#campeoes-' + slug(c.nome) }, rosto(c.nome))))))))];
 
-// montador
-const itemOk = new Set(T.itens.map(i => i.nome));
-let time = ler('time', []); time = (Array.isArray(time) ? time : []).filter(u => porNome.has(u?.nome) && u.linha >= 1 && u.linha <= 4 && u.coluna >= 1 && u.coluna <= 7).map(u => ({ ...u, itens: (u.itens || []).filter(i => itemOk.has(i)).slice(0, 3), estrelas: [1, 2, 3].includes(u.estrelas) ? u.estrelas : 1 }));
-let antes = [], mao = null, foco = null, busca = '';
+// planejador
+const itemOk = new Map(T.itens.map(i => [i.nome, i])), LUVAS = "Thief's Gloves", junto = s => limpo(s).replace(/ /g, '');
+const sanear = t => { const casas = new Set(); return (Array.isArray(t) ? t : []).filter(u => { const k = u?.linha + ',' + u?.coluna; return porNome.has(u?.nome) && [1, 2, 3, 4].includes(u.linha) && [1, 2, 3, 4, 5, 6, 7].includes(u.coluna) && !casas.has(k) && casas.add(k); })
+  .map(u => { const i = (Array.isArray(u.itens) ? u.itens : []).filter(x => itemOk.has(x)); return { nome: u.nome, linha: u.linha, coluna: u.coluna, itens: i.includes(LUVAS) ? [LUVAS] : i.slice(0, 3), estrelas: [1, 2, 3].includes(u.estrelas) ? u.estrelas : 1 }; }); };
+// Link: campeão.casa.estrelas.item+item, uma unidade por "_". Ex.: ahri.43.3.jeweledgauntlet
+const porJunto = new Map(T.campeoes.map(c => [junto(c.nome), c.nome])), itemJunto = new Map(T.itens.map(i => [junto(i.nome), i.nome]));
+const paraLink = t => t.map(u => [junto(u.nome), '' + u.linha + u.coluna, u.estrelas, u.itens.map(junto).join('+')].join('.')).join('_');
+const doLink = s => { try { return sanear(decodeURIComponent(s).split('_').map(x => { const [n, k, e, i] = x.split('.'); return { nome: porJunto.get(n), linha: +k?.[0], coluna: +k?.[1], estrelas: +e, itens: (i || '').split('+').map(y => itemJunto.get(y)) }; })); } catch { return []; } };
+const daComp = (c, f) => c.fases[f].map(u => ({ ...u, itens: [...(c.itens[u.nome] || [])].slice(0, 3), estrelas: f === 'final' && c.tresEstrelas.includes(u.nome) ? 3 : 1 }));
+let time = sanear(ler('time', [])), antes = [];
 function salvar(t) { antes.push(JSON.stringify(time)); if (antes.length > 50) antes.shift(); time = t; guardar('time', time); }
-function montador() {
-  const em = (l, c) => time.find(u => u.linha === l && u.coluna === c), sel = foco && em(...foco);
-  const por = (nome, l, c) => { salvar([...time.filter(u => !(u.linha === l && u.coluna === c)), { nome, linha: l, coluna: c, itens: [], estrelas: 1 }]); foco = [l, c]; desenhar(); };
-  const mover = (de, l, c) => { const a = em(...de), b = em(l, c); if (!a || a === b) return; salvar(time.map(u => u === a ? { ...u, linha: l, coluna: c } : u === b ? { ...u, linha: de[0], coluna: de[1] } : u)); foco = [l, c]; desenhar(); };
-  const muda = p => { salvar(time.map(u => u === sel ? { ...u, ...p } : u)); desenhar(); };
-  const tab = tabuleiro(time, (l, c, n) => { if (n) { foco = [l, c]; mao = null; desenhar(); } else if (mao) por(mao, l, c); else if (sel) mover(foco, l, c); });
-  if (sel) tab.querySelector(`[data-casa="${foco}"]`)?.parentElement.classList.add('sel');
-  tab.addEventListener('dragstart', e => { const h = e.target.closest?.('[data-casa]'); if (h) e.dataTransfer.setData('text/plain', 'casa:' + h.dataset.casa); });
-  tab.addEventListener('dragover', e => { if (e.target.closest('[data-casa]')) e.preventDefault(); });
-  tab.addEventListener('drop', e => { const h = e.target.closest('[data-casa]'); if (!h) return; e.preventDefault(); const [l, c] = h.dataset.casa.split(',').map(Number), d = e.dataTransfer.getData('text/plain'); if (d.startsWith('casa:')) mover(d.slice(5).split(',').map(Number), l, c); else if (porNome.has(d)) por(d, l, c); });
-  const q = el('input', { type: 'search', placeholder: 'Buscar campeão', 'aria-label': 'Buscar campeão', id: 'busca', value: busca }), banco = el('div', { class: 'banco' });
-  q.addEventListener('input', () => busca = q.value);
-  const carta = c => el('button', { class: 'carta', draggable: 'true', style: '--c:' + cor(c.nome), title: `${c.nome}: ${c.traits.map(nomeTrait).join(', ')}`, 'aria-pressed': mao === c.nome, onclick: e => { mao = mao === c.nome ? null : c.nome; banco.querySelectorAll('[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); e.currentTarget.setAttribute('aria-pressed', !!mao); }, ondragstart: e => e.dataTransfer.setData('text/plain', c.nome) }, retrato(c.nome), el('b', {}, c.nome), el('i', {}, c.custo));
-  const nomes = [...new Set(time.map(u => u.nome))], cods = nomes.map(n => T.codigos[n]), faltam = nomes.filter(n => !T.codigos[n]), msg = vazio(faltam.length ? 'Ainda não tenho o código de: ' + faltam.join(', ') + '.' : nomes.length > 10 ? 'O código do TFT aceita até 10 campeões.' : '');
-  const pode = nomes.length && nomes.length <= 10 && !faltam.length, cod = '02' + cods.join('').padEnd(30, '0') + 'TFTSet' + T.set;
-  const bt = (t, f, off) => el('button', { class: 'acao', onclick: f, ...(off ? { disabled: '' } : {}) }, t);
-  return [band(el('h1', {}, 'Monte seu tabuleiro'), el('p', { class: 'nota', style: 'margin-bottom:20px' }, 'Arraste um campeão até uma casa, ou clique nele e depois na casa. Clique em quem já está no tabuleiro para dar itens e estrelas.'),
-    el('div', { class: 'oficina' }, el('div', { class: 'palco' }, tab, traits(nomes), el('div', { class: 'filtros', style: 'margin-top:20px' }, el('span', { style: 'padding:11px 0' }, `${time.length} no tabuleiro`), bt('Desfazer', () => { time = JSON.parse(antes.pop()); guardar('time', time); foco = null; desenhar(); }, !antes.length), bt('Limpar', () => { salvar([]); foco = null; desenhar(); }, !time.length),
-        pode ? el('button', { class: 'marcar', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(cod); b.textContent = 'Código copiado'; } catch { msg.textContent = 'Copie este código: ' + cod; } } }, 'Copiar para o TFT') : null), msg),
-      el('div', {}, el('div', { class: 'ficha unidade' }, sel ? [el('h4', { style: '--c:' + cor(sel.nome) }, retrato(sel.nome), sel.nome, el('span', { style: 'flex:1' }), el('button', { class: 'tab', onclick: () => { salvar(time.filter(u => u !== sel)); foco = null; desenhar(); } }, 'Remover')),
-          el('div', { class: 'tabs', style: 'margin:8px 0' }, [1, 2, 3].map(n => el('button', { class: 'tab', 'aria-label': n + ' estrelas', 'aria-pressed': sel.estrelas === n, onclick: () => muda({ estrelas: n }) }, '★'.repeat(n)))),
-          el('small', {}, sel.itens.length ? 'Clique em um item equipado para tirar.' : 'Escolha até 3 itens.'), el('div', { class: 'bolsa' }, sel.itens.map((i, k) => el('button', { 'aria-label': 'Tirar ' + nomeItem(i), onclick: () => muda({ itens: sel.itens.filter((_, j) => j !== k) }) }, icone(i)))),
-          sel.itens.length < 3 ? el('div', { class: 'bolsa', style: 'border-top:1px solid var(--linha);padding-top:8px' }, T.itens.map(i => el('button', { 'aria-label': nomeItem(i.nome), onclick: () => muda({ itens: [...sel.itens, i.nome] }) }, icone(i.nome)))) : null] : vazio('Nenhum campeão selecionado.')),
-        ...filtravel([q], banco, () => T.campeoes.filter(c => limpo(c.nome).includes(limpo(q.value))), carta, 'Nenhum campeão com esse nome.'))))];
+async function copiar(txt, b, aviso, feito) { try { await navigator.clipboard.writeText(txt); const t = b.textContent; b.textContent = feito; setTimeout(() => { b.textContent = t; }, 1800); } catch { aviso.textContent = 'O navegador bloqueou a cópia. Copie por aqui: ' + txt; } }
+
+// Arrastar com mouse, caneta ou dedo. No dedo, segure um instante na lista, para ela continuar rolando.
+function arrastavel(raiz, pega, solta) {
+  raiz.addEventListener('dragstart', e => e.preventDefault());
+  raiz.addEventListener('pointerdown', e => {
+    const o = !e.button && pega(e.target); if (!o) return;
+    const x0 = e.clientX, y0 = e.clientY, dedo = e.pointerType !== 'mouse'; let fant = null, alvo = null, espera = 0;
+    const casa = (x, y) => document.elementFromPoint(x, y)?.closest('[data-casa]');
+    const comeca = () => { fant = el('div', { class: 'fantasma', style: '--c:' + o.cor }, o.img()); document.body.append(fant); document.body.classList.add('arrastando'); leva(x0, y0); };
+    const leva = (x, y) => { fant.style.transform = `translate(${x}px,${y}px)`; const c = casa(x, y); if (c !== alvo) { alvo?.classList.remove('alvo'); alvo = c; c?.classList.add('alvo'); } };
+    const move = ev => { if (ev.pointerId !== e.pointerId) return; const d = Math.hypot(ev.clientX - x0, ev.clientY - y0); if (!fant) { if (d < 6) return; if (dedo && o.lista) return fim(); comeca(); } leva(ev.clientX, ev.clientY); };
+    const trava = ev => { if (fant) ev.preventDefault(); };
+    const fim = ev => {
+      clearTimeout(espera); removeEventListener('pointermove', move); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); removeEventListener('touchmove', trava); removeEventListener('contextmenu', trava);
+      if (!fant) return; fant.remove(); document.body.classList.remove('arrastando'); alvo?.classList.remove('alvo');
+      const mata = k => { k.stopPropagation(); k.preventDefault(); }; addEventListener('click', mata, { capture: true, once: true }); setTimeout(() => removeEventListener('click', mata, { capture: true }), 60);
+      if (ev?.type === 'pointerup') { const c = casa(ev.clientX, ev.clientY); solta(o, c ? c.dataset.casa.split(',').map(Number) : null); }
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', fim); addEventListener('pointercancel', fim); addEventListener('touchmove', trava, { passive: false }); addEventListener('contextmenu', trava);
+    if (dedo && o.lista) espera = setTimeout(comeca, 260);
+  });
+}
+
+function montador(cod) {
+  if (cod) { const t = doLink(cod); if (t.length) salvar(t); history.replaceState(null, '', '#montador'); }
+  let foco = null, mao = null, aba = 'campeoes', custo = 0, recado = '';
+  const mesa = el('div', { class: 'mesa' }), ficha = el('div', { class: 'unidade' }), sin = el('div', { class: 'sinergias' }), acoes = el('div', { class: 'acoes' }), aviso = el('p', { class: 'nota', role: 'status' }), lista = el('div', { class: 'estoque' });
+  const em = (l, c) => time.find(u => u.linha === l && u.coluna === c), sel = () => foco && em(...foco);
+  const larga = () => { mao = null; };
+  const por = (nome, l, c) => { salvar([...time.filter(u => u !== em(l, c)), { nome, linha: l, coluna: c, itens: [], estrelas: 1 }]); foco = [l, c]; larga(); atualizar(); };
+  const mover = (de, l, c) => { const a = em(...de), b = em(l, c); if (!a || a === b) return; salvar(time.map(u => u === a ? { ...u, linha: l, coluna: c } : u === b ? { ...u, linha: de[0], coluna: de[1] } : u)); foco = [l, c]; atualizar(); };
+  const muda = (u, p) => { salvar(time.map(x => x === u ? { ...x, ...p } : x)); atualizar(); };
+  const tirar = u => { salvar(time.filter(x => x !== u)); foco = null; atualizar(); };
+  const equipar = (u, i) => { foco = [u.linha, u.coluna]; if (u.itens.includes(LUVAS) || (i === LUVAS && u.itens.length) || u.itens.length > 2) { recado = i === LUVAS ? `${nomeItem(LUVAS)} ocupa os 3 espaços. Tire os outros itens antes.` : `${u.nome} já está sem espaço para itens.`; larga(); return atualizar(); } larga(); muda(u, { itens: [...u.itens, i] }); };
+  const clicar = (l, c, n) => { const u = em(l, c);
+    if (mao?.campeao) por(mao.campeao, l, c);
+    else if (mao?.item) { if (u) equipar(u, mao.item); else { recado = 'Solte o item em um campeão do tabuleiro.'; atualizar(); } }
+    else if (n) { foco = foco + '' === l + ',' + c ? null : [l, c]; atualizar(); } else if (sel()) mover(foco, l, c); };
+  const pegar = o => { const igual = mao && (mao.campeao || mao.item) === (o.campeao || o.item); mao = igual ? null : o; if (o.item && sel()) return equipar(sel(), o.item); atualizar(); };
+
+  arrastavel(mesa, t => { const k = t.closest('.casa.cheia')?.dataset.casa; if (!k) return null; const de = k.split(',').map(Number), n = em(...de).nome; return { de, cor: cor(n), img: () => retrato(n) }; }, (o, c) => c ? mover(o.de, ...c) : tirar(em(...o.de)));
+  arrastavel(lista, t => { const b = t.closest('[data-campeao],[data-item]'); if (!b) return null; const { campeao, item } = b.dataset; return { campeao, item, lista: true, cor: campeao ? cor(campeao) : 'var(--ink)', img: () => campeao ? retrato(campeao) : icone(item) }; },
+    (o, c) => { if (!c) return; if (o.campeao) por(o.campeao, ...c); else if (em(...c)) equipar(em(...c), o.item); });
+
+  const q = el('input', { type: 'search', placeholder: 'Buscar campeão', 'aria-label': 'Buscar campeão', id: 'busca' }), tr = opcoes('ptrait', 'Trait', [['', 'Toda trait'], ...todasTraits.map(x => [x, nomeTrait(x)])]);
+  const custos = el('div', { class: 'custos', role: 'group', 'aria-label': 'Custo' }, [1, 2, 3, 4, 5, 7].map(n => el('button', { style: `--c:var(--c${n})`, 'aria-label': 'Custo ' + n, 'aria-pressed': false, onclick: e => { custo = custo === n ? 0 : n; custos.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget && !!custo)); listar(); } }, n)));
+  const filtros = el('div', { class: 'peneira' }, q, tr, custos), grade = el('div', { class: 'banco' });
+  q.addEventListener('input', () => listar()); tr.addEventListener('input', () => listar());
+  const abas = el('div', { class: 'tabs', role: 'group', 'aria-label': 'O que colocar no tabuleiro' }, [['campeoes', 'Campeões'], ['itens', 'Itens']].map(([k, n]) => el('button', { class: 'tab', 'data-aba': k, onclick: () => abrir(k) }, n)));
+  const abrir = k => { aba = k; listar(); };
+  lista.append(abas, filtros, grade);
+  const carta = c => el('button', { class: 'carta', 'data-campeao': c.nome, style: '--c:' + cor(c.nome), title: `${c.nome}: ${c.traits.map(nomeTrait).join(', ')}`, onclick: () => pegar({ campeao: c.nome }) }, retrato(c.nome), el('b', {}, c.nome), el('i', {}, c.custo));
+  function listar() {
+    abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.aba === aba)); filtros.hidden = aba === 'itens'; grade.className = aba === 'itens' ? 'banco deitens' : 'banco'; grade.scrollTop = 0;
+    const l = T.campeoes.filter(c => limpo(c.nome).includes(limpo(q.value)) && (!custo || c.custo === custo) && (!tr.value || c.traits.includes(tr.value)));
+    grade.replaceChildren(...(aba === 'itens' ? T.itens.map(i => el('button', { class: 'pecaitem', 'data-item': i.nome, title: dica(i.nome), onclick: () => pegar({ item: i.nome }) }, icone(i.nome), el('span', {}, nomeItem(i.nome)))) : l.length ? l.map(carta) : [vazio('Nenhum campeão com esses filtros.')]));
+    marcar();
+  }
+  function marcar() { const tem = new Set(time.map(u => u.nome)); grade.querySelectorAll('button').forEach(b => { const n = b.dataset.campeao || b.dataset.item; b.setAttribute('aria-pressed', !!mao && n === (mao.campeao || mao.item)); b.classList.toggle('usado', tem.has(n)); }); mesa.classList.toggle('esperando', !!mao); }
+  const bt = (t, f, off, cls = 'acao') => el('button', { class: cls, onclick: f, ...(off ? { disabled: '' } : {}) }, t);
+  function atualizar() {
+    const u = sel(), tinha = mesa.contains(document.activeElement) && document.activeElement.dataset.casa, tab = tabuleiro(time, clicar);
+    tab.querySelectorAll('[draggable]').forEach(x => x.removeAttribute('draggable')); if (u) tab.querySelector(`[data-casa="${foco}"]`)?.closest('.vaga').classList.add('sel');
+    mesa.replaceChildren(tab); if (tinha) tab.querySelector(`[data-casa="${tinha}"]`)?.focus({ preventScroll: true });
+    ficha.replaceChildren(...(u ? [el('div', { class: 'quem1', style: '--c:' + cor(u.nome) }, retrato(u.nome), el('div', {}, el('b', {}, u.nome), el('small', {}, porNome.get(u.nome).traits.map(nomeTrait).join(', ')))),
+      el('div', { class: 'tabs', role: 'group', 'aria-label': 'Estrelas' }, [1, 2, 3].map(n => el('button', { class: 'tab', 'aria-label': n + (n > 1 ? ' estrelas' : ' estrela'), 'aria-pressed': u.estrelas === n, onclick: () => muda(u, { estrelas: n }) }, '★'.repeat(n)))),
+      el('div', { class: 'vagas' }, [0, 1, 2].map(k => { const i = u.itens[k]; return i ? el('button', { 'aria-label': 'Tirar ' + nomeItem(i), title: 'Tirar ' + nomeItem(i), onclick: () => muda(u, { itens: u.itens.filter((_, j) => j !== k) }) }, icone(i)) : el('button', { class: 'livre', 'aria-label': 'Escolher item', title: 'Escolher item', disabled: u.itens.includes(LUVAS) ? '' : null, onclick: () => abrir('itens') }, '+'); })),
+      bt('Remover', () => tirar(u), false, 'tab')] : [vazio(mao ? `Agora escolha ${mao.item ? 'um campeão' : 'uma casa'} no tabuleiro.` : time.length ? 'Clique em um campeão do tabuleiro para dar estrelas e itens.' : 'O tabuleiro está vazio. Escolha um campeão na lista ou comece de uma comp pronta.')]));
+    ficha.querySelectorAll('[disabled="null"]').forEach(b => b.removeAttribute('disabled'));
+    const nomes = [...new Set(time.map(x => x.nome))]; sin.replaceChildren(...(nomes.length ? [traits(nomes)] : []));
+    const com = nomes.filter(n => T.codigos[n]), faltam = nomes.filter(n => !T.codigos[n]), vao = com.slice(0, 10), cod = '02' + vao.map(n => T.codigos[n]).join('').padEnd(30, '0') + 'TFTSet' + T.set;
+    acoes.replaceChildren(el('span', { class: 'conta1' }, el('b', {}, time.length), time.length === 1 ? ' campeão' : ' campeões'),
+      bt('Copiar para o TFT', e => copiar(cod, e.currentTarget, aviso, 'Código copiado'), !vao.length, 'marcar'), bt('Copiar link', e => copiar(location.href.split('#')[0] + '#montador-' + paraLink(time), e.currentTarget, aviso, 'Link copiado'), !time.length),
+      bt('Espelhar', () => { salvar(time.map(x => ({ ...x, coluna: 8 - x.coluna }))); foco = foco && [foco[0], 8 - foco[1]]; atualizar(); }, !time.length), bt('Desfazer', () => { time = JSON.parse(antes.pop()); guardar('time', time); foco = null; atualizar(); }, !antes.length), bt('Limpar', () => { salvar([]); foco = null; atualizar(); }, !time.length));
+    aviso.textContent = recado || [faltam.length ? `O código vai sem ${faltam.join(' e ')}, que ainda não tem número conhecido no TFT.` : '', com.length > 10 ? `O TFT aceita 10 campeões. Ficam de fora: ${com.slice(10).join(', ')}.` : ''].filter(Boolean).join(' '); recado = '';
+    marcar();
+  }
+  const base = opcoes('base', 'Começar de uma comp', [['', 'Começar de uma comp'], ...T.comps.map(c => [c.id, c.nome])]);
+  base.addEventListener('change', () => { const c = T.comps.find(x => x.id === base.value); if (c) { salvar(daComp(c, 'final')); foco = null; larga(); atualizar(); } base.value = ''; });
+  const tecla = e => { if (e.target.closest?.('input,select')) return; if (e.key === 'Escape') { larga(); foco = null; atualizar(); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel()) { e.preventDefault(); tirar(sel()); } };
+  addEventListener('keydown', tecla); sair = () => removeEventListener('keydown', tecla);
+  atualizar(); listar();
+  return [band(el('div', { class: 'cabeca' }, el('div', {}, el('h1', {}, 'Planejador'), el('p', { class: 'nota' }, 'Arraste ou toque para montar. Solte fora do tabuleiro para remover.')), base), el('div', { class: 'oficina' }, mesa, el('div', { class: 'controle' }, ficha, sin, acoes, aviso), lista))];
 }
 function simulacao() {
   const s = Simulacao(); sair = s.sair;
@@ -131,7 +221,7 @@ const termos = () => [...texto('Termos de uso',
   ['Riot Games', AVISO]), band(CONTATO())];
 const privacidade = () => [...texto('Privacidade',
   ['', 'O Guia TFT não pede cadastro, não pede sua conta da Riot e não tem anúncios nem ferramentas de análise de visitas.'],
-  ['O que fica no seu computador', 'O tabuleiro do montador e as preferências do overlay, como tamanho, posição e comp escolhida. Nada disso é enviado para nós.'],
+  ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. Nada disso é enviado para nós.'],
   ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados novos no nosso site ao abrir e a cada 6 horas.'],
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
 const ideia = () => paginaIdeia({ el, band, claro }, f => { sair = f; });
@@ -140,6 +230,8 @@ function desenhar() {
   sair?.(); sair = null;
   $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
   $('pagina').replaceChildren(...{ inicio, comps, campeoes, itens: pagItens, traits: pagTraits, montador, simulacao, ideia, baixar, about, termos, privacidade }[pag](r.join('-')));
+  document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
+  const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;
   if (foc) $(foc)?.focus({ preventScroll: true });
 }
 addEventListener('hashchange', () => { desenhar(); scrollTo(0, 0); }); desenhar();
