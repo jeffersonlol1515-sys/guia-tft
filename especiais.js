@@ -76,5 +76,8 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
   }
   // id: artefatos, radiantes ou emblemas abre a página já naquela seção.
   const secoes = id => { const k = id === 'radiantes' ? 'artefatos' : id; if (k === 'artefatos' || k === 'emblemas') setTimeout(() => desce(k, 'instant'), 80); return T.tiers ? [...especiais(id), ...emblemas()] : []; };
-  return { atalhos, secoes };
+  // Emblemas que se criam, no formato dos itens normais, para a tabela de componentes.
+  const criaveis = Object.entries(receitas).filter(([, r]) => r.length).map(([nome, receita]) => ({ nome, receita, emblema: true, efeito: `Dá a trait ${nomeTrait(nome.slice(0, -7))} para quem não tem` }));
+  const comEmblema = n => T.comps.flatMap(c => (c.emblemas || []).filter(e => e.nome === n).map(e => [e.quem || sugere(c, n.slice(0, -7)), c]));
+  return { atalhos, secoes, criaveis, comEmblema };
 };
