@@ -1,6 +1,6 @@
 {
 const { T, el, cor, porNome, tabuleiro, traits, itens, icone, dica, componentes, arte, icTrait, splash, loja, retrato, selo, especiais, aprimoramentos, niveis, plano, item, nomeItem, nomeTrait, FASES, AVISO } = Nucleo, $ = i => document.getElementById(i);
-const PAG = { comps: 'Comps', tiers: 'Tiers', aprimoramentos: 'Aprimoramentos', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', simulacao: 'Overlay em jogo', ideia: 'Próxima versão', baixar: 'Baixar' };
+const PAG = { comps: 'Comps', tiers: 'Tiers', aprimoramentos: 'Aprimoramentos', campeoes: 'Campeões', itens: 'Itens', traits: 'Traits', montador: 'Planejador', ideia: 'Próxima versão', baixar: 'Baixar' };
 const limpo = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ''), slug = s => limpo(s).replace(/ +/g, '-');
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) ?? p; } catch { return p; } };
 const band = (...f) => el('section', { class: 'band' }, f), claro = (...f) => el('section', { class: 'band claro' }, f);
@@ -59,7 +59,7 @@ function inicio() {
   const p = palco3d();
   return [el('section', { class: 'capa' }, p.fundo, el('div', { class: 'capa2' }, el('div', { class: 'fala' }, el('p', { class: 'patch' }, `Set ${T.set}, patch ${T.patch}`), el('h1', {}, T.nomeSet), el('p', {}, `${T.comps.length} comps do early ao final, com posicionamento, itens e plano de nível.`), el('div', { class: 'botoes' }, el('a', { class: 'marcar', href: '#comps' }, 'Ver as comps'), el('a', { class: 'acao', href: '#aprimoramentos' }, 'Aprimoramentos'), el('a', { class: 'acao', href: '#montador' }, 'Montar a minha'))), p.cena), p.fila),
     band(el('h2', {}, 'Escolha uma comp'), ...mapa()),
-    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: luzes('qiyana-evelynn') + ';--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#simulacao', style: luzes('jax-seraphine') + ';--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'Overlay para Windows'), el('p', {}, 'O mesmo guia por cima do jogo. Veja funcionando em uma partida de exemplo. O download abre depois da análise da Riot.'))))];
+    claro(el('div', { class: 'portas' }, el('a', { class: 'porta', href: '#montador', style: luzes('qiyana-evelynn') + ';--s:' + artes(T.comps.find(c => c.id === 'qiyana-evelynn')) }, el('h2', {}, 'Planejador'), el('p', {}, 'Arraste campeões e itens, veja as traits ligarem e copie o time para o TFT.')), el('a', { class: 'porta', href: '#baixar', style: luzes('jax-seraphine') + ';--s:' + artes(T.comps.find(c => c.id === 'jax-seraphine')) }, el('h2', {}, 'App para Windows'), el('p', {}, 'O mesmo guia no seu computador e por cima do jogo.' + (window.GUIA_APP?.download ? '' : ' O download abre depois da análise da Riot.')))))];
 }
 
 function comps(id) {
@@ -224,7 +224,7 @@ const about = () => texto('About Guia TFT',
   ['What players see', 'Team comps with early, mid and final boards, positioning, recommended items, alternative items, artifacts, radiant items, emblems and augments that fit each comp, leveling plans, champions, traits and an item recipe table. Some comps depend on one augment and are listed apart, with their own fixed board and items. On the website, players can filter this fixed list by champion, trait, item or augment; the filter is a manual search of the guide and is not part of the overlay. Players choose a comp themselves.', 'The overlay is a normal always-on-top window. It can be moved, resized, collapsed or hidden. A button copies a Team Planner code, which the player pastes into TFT.'],
   ['What it does not do', 'No win rates or average placements. No opponent tracking, scouting or matchup prediction. No advice based on the current game state. It does not read game memory, capture the screen or automate any input.'],
   ['Data', 'Names, costs and images come from Riot Data Dragon. The larger champion art is the official Set 19 art, taken from the game files through CommunityDragon. Comps are reviewed after each patch. Tier letters (S to D) for comps, items and augments are editorial opinions published by the guides credited on the Tiers page, fixed for the patch. They are not statistics and they do not react to a live game. The product does not call the Riot Games API and does not ask for a Riot account.'],
-  ['Planned, not active', 'The in-game simulation on this site shows frames around shop champions that belong to the comp the player picked. This is a mock-up. In a live game it would need Overwolf shop data, and it will stay off unless Overwolf and Riot approve it.'],
+  ['Planned, not active', 'The in-game simulation on this site shows frames around shop champions that belong to the comp the player picked. This is a mock-up. In a live game it would need Overwolf shop data, and it will stay off unless Overwolf and Riot approve it.', extra ? null : el('a', { href: '#simulacao' }, 'Open the simulation')],
   ['Legal', 'Guia TFT is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.']);
 const termos = () => [...texto('Termos de uso',
   ['', 'O Guia TFT é gratuito. Ao usar o site ou o app, você concorda com estes termos.'],
@@ -237,15 +237,17 @@ const privacidade = () => [...texto('Privacidade',
   ['O que fica no seu computador', 'O tabuleiro do planejador e as preferências do overlay, como tamanho, posição e comp escolhida. No app, também as comps salvas e o diário que você escreve. Nada disso é enviado para nós.'],
   ['O que passa pela internet', 'O site e os dados do app ficam no GitHub Pages, e as letras do site vêm do Google Fonts. Como em qualquer acesso, esses serviços recebem o seu endereço IP. O app confere dados e telas novos no nosso site ao abrir e a cada 6 horas.'],
   ['Área de transferência', 'O app só copia o código da comp quando você clica em Marcar na loja. Ele não lê o que você copiou.']), band(CONTATO())];
+// A simulação saiu do menu a pedido do Jefferson. O endereço continua, com atalho só em #about, porque a Riot está analisando essa moldura.
+const OCULTAS = ['about', 'termos', 'privacidade', 'simulacao'];
 const PAGINAS = { inicio, comps, campeoes, tiers, aprimoramentos: aprimoramentosPag, itens: pagItens, traits: pagTraits, montador, simulacao, baixar, about, termos, privacidade, ideia: () => paginaIdeia({ el, band, claro }, f => { sair = f; }) };
 extra = window.AppGuia?.({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, retrato, rosto, pintura, artes, luzes, palco3d, cartaz, vazio, dia, opcoes, desenhar: () => desenhar() });
-if (extra) { for (const k of ['simulacao', 'ideia', 'baixar']) delete PAG[k]; Object.assign(PAG, extra.nomes); Object.assign(PAGINAS, extra.paginas); Object.assign(LUZ, extra.luzes); }
+if (extra) { for (const k of ['ideia', 'baixar']) delete PAG[k]; Object.assign(PAG, extra.nomes); Object.assign(PAGINAS, extra.paginas); Object.assign(LUZ, extra.luzes); }
 function desenhar() {
-  const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || ['about', 'termos', 'privacidade'].includes(p) ? p : 'inicio', foc = document.activeElement?.id;
+  const [p, ...r] = location.hash.slice(1).replace(/^tiers-(prata|ouro|prismatico)$/, 'aprimoramentos-$1').split('-'), pag = PAG[p] || (OCULTAS.includes(p) && !(extra && p === 'simulacao')) ? p : 'inicio', foc = document.activeElement?.id;
   sair?.(); sair = null; ilumina(pag === 'comps' && LUZ[r.join('-')] ? r.join('-') : pag);
   if (extra) extra.nav(pag); else $('nav').replaceChildren(...Object.entries(PAG).map(([k, n]) => el('a', { href: '#' + k, ...(k === pag ? { 'aria-current': 'page' } : {}) }, n)));
   $('pagina').replaceChildren(...PAGINAS[pag](r.join('-')));
-  document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
+  document.title = (pag === 'comps' && T.comps.find(c => c.id === r.join('-'))?.nome || PAG[pag] || { about: 'About', simulacao: 'Simulação do overlay', termos: 'Termos de uso', privacidade: 'Privacidade' }[pag] || `Comps de TFT, Set ${T.set}`) + ' | Guia TFT';
   const at = $('nav').querySelector('[aria-current]'); if (at) $('nav').scrollLeft = at.offsetLeft - ($('nav').clientWidth - at.offsetWidth) / 2;
   if (foc) $(foc)?.focus({ preventScroll: true });
 }
