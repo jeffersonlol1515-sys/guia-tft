@@ -71,13 +71,20 @@ function conteudo() {
 // Faixa: quem leva item vem primeiro, com o carregador na frente e os itens embaixo. Quem só completa o time fica pequeno, ou some.
 // Os itens são sempre os ideais do guia. Não mudam com o que foi marcado em Montar itens.
 const TAMANHO = { p: .85, m: 1, g: 1.3 }, json = (k, p) => { try { return JSON.parse(ler(k)) ?? p; } catch { return p; } };
+// Itens que a pessoa já marcou como feitos no app. Vem desligado e liga em Ajustes. Só mostra o que está feito: os itens do guia e a ordem não mudam,
+// e os componentes marcados e as sugestões do app não entram aqui.
+const feitos = q => { if (json('faixa', {}).feito !== true) return []; try { const g = JSON.parse(localStorage.getItem('partida')); return g && Date.now() - g.em < 72e5 && Array.isArray(g.postos) ? g.postos.filter(p => p?.q === q && typeof p.n === 'string').map(p => p.n).slice(0, 3) : []; } catch { return []; } };
+function itensFaixa(q, ideais) {
+  const f = feitos(q), ok = n => el('span', { class: 'ok', title: Nucleo.nomeItem(n) + ', já feito' }, icone(n)), certos = ideais.map(n => { const i = f.findIndex(x => x === n || x === 'Radiant ' + n); return i < 0 ? icone(n) : ok(f.splice(i, 1)[0]); });
+  return el('div', { class: 'sobre' }, f.length ? el('div', { class: 'extra' }, f.map(ok)) : null, certos.length ? el('div', {}, certos) : null);
+}
 const nomeCurto = n => n.replace(' & Willump', '').replace('True Damage ', 'TD ');
 function faixa(c) {
   const soItens = json('faixa', {}).time === false, itens = n => c.itens[n] || [];
-  const us = c.fases.final.map(u => u.nome).filter(n => !soItens || itens(n).length).sort((a, b) => (b === c.carregador) - (a === c.carregador) || !!itens(b).length - !!itens(a).length || porNome.get(a).custo - porNome.get(b).custo);
+  const us = c.fases.final.map(u => u.nome).filter(n => !soItens || itens(n).length || feitos(n).length).sort((a, b) => (b === c.carregador) - (a === c.carregador) || !!itens(b).length - !!itens(a).length || porNome.get(a).custo - porNome.get(b).custo);
   // As estrelas são o alvo da comp no guia, não o que está na partida.
   return el('div', { class: 'peoes' }, us.map(n => el('div', { class: 'peao' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n), 'data-quem': n }, el('i', { class: 'est', title: c.tresEstrelas.includes(n) ? 'Objetivo da comp: 3 estrelas' : '' }, c.tresEstrelas.includes(n) ? '★★★' : ''),
-    el('div', { class: 'foto', title: n }, retrato(n)), el('div', { class: 'sobre' }, itens(n).map(icone)), el('b', {}, nomeCurto(n)))));
+    el('div', { class: 'foto', title: n }, retrato(n)), itensFaixa(n, itens(n)), el('b', {}, nomeCurto(n)))));
 }
 // Time de cada nível. O guia traz o early (4), o mid (6) e o final. Os níveis do meio são sugestão nossa: quem já está no time fica, depois entra quem leva item, depois o mais barato.
 function porNivel(c) {
@@ -130,7 +137,7 @@ function esticou() {
   clearTimeout(lembrete); lembrete = setTimeout(() => { if (modo === 'faixa') gravar('faixa', JSON.stringify({ ...json('faixa', {}), w: innerWidth, ...(abertos ? {} : { h: innerHeight }) })); }, 300);
 }
 addEventListener('resize', esticou);
-addEventListener('storage', e => { if (modo === 'faixa' && e.key === 'o-faixa') desenhar(); });
+addEventListener('storage', e => { if (modo === 'faixa' && (e.key === 'o-faixa' || e.key === 'partida' && json('faixa', {}).feito === true)) { const d = document.querySelector('.dentro')?.scrollTop; desenhar(); if (d) document.querySelector('.dentro').scrollTop = d; }; });
 // Fechar tira o overlay da tela sem deixar o ícone. Pede um segundo clique, para não fechar no meio do jogo sem querer.
 // Para o processo principal, é esconder com o ícone desligado. Depois a preferência da pessoa volta como estava.
 function fechar(b) {
