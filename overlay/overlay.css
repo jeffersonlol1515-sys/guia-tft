@@ -68,15 +68,19 @@ header .nomes button,#esconder,.nomes .solta{-webkit-app-region:no-drag;width:au
 [data-modo=icone]::before,[data-modo=icone]::after{display:none}[data-modo=icone]{padding:0}[data-modo=icone] #mini{padding:0;justify-content:center;-webkit-app-region:no-drag}
 #simbolo{width:52px;height:52px;padding:0;touch-action:none;filter:drop-shadow(0 2px 5px #000c);opacity:.88;transition:opacity .15s,transform .15s}#simbolo svg{display:block;width:100%;pointer-events:none}#simbolo:hover{opacity:1;transform:scale(1.07)}
 
-/* faixa: só o necessário, com os itens embaixo de cada campeão */
-[data-modo=faixa] #mini{padding:0;gap:0;justify-content:center}
+/* faixa: uma fileira com a comp inteira, e os times por nível logo abaixo */
+[data-modo=faixa] #mini{padding:0;gap:0;flex-direction:column;align-items:stretch;justify-content:flex-start}
 .tira{display:flex;align-items:stretch;gap:6px;padding:4px 5px;flex:none;overflow:hidden}
 .pegador{flex:none;width:12px;border-radius:4px;background:radial-gradient(circle,var(--suave) 1.3px,transparent 1.6px) center/6px 7px;opacity:.7}
-.leva{flex:1 1 74px;min-width:0;width:74px;display:flex;flex-direction:column;gap:3px}.leva .carta{flex:1;min-height:0}.leva .carta{background:color-mix(in srgb,var(--c) 30%,#092226)}.leva .carta img{width:100%;max-width:var(--foto);margin:auto;height:100%;aspect-ratio:auto;object-position:50% 30%}
-.leva .carta b{position:absolute;inset:auto 0 0;font-size:11.5px;line-height:1.25;padding-top:7px;background:linear-gradient(transparent,#04181bee 55%);text-shadow:0 1px 2px #000;text-overflow:ellipsis}
-.ideais{flex:none;display:flex;justify-content:center;gap:2px}.ideais .ico{--ico:var(--it,23px);border-radius:4px;box-shadow:0 0 0 1px #04181b}
-.chefe .carta{box-shadow:0 0 0 1px #ffc53d,0 0 9px #ffc53d88}
-.apoio{flex:.36 1 auto;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(36px,1fr);gap:4px;border-left:1px solid var(--linha);padding-left:6px}.apoio .carta{border-width:1.5px;min-height:0}.apoio .carta img{width:100%;height:100%;aspect-ratio:auto;object-position:50% 25%}
+.peoes{flex:1;display:flex;justify-content:space-between;gap:4px}.peao{flex:1 1 60px;width:60px;min-width:0;max-width:var(--lm,60px);display:flex;flex-direction:column;align-items:center;-webkit-app-region:no-drag}
+.peao .est{height:10px;font:700 10px/10px "Segoe UI",sans-serif;letter-spacing:-.5px;color:#ffd35c;text-shadow:0 1px 2px #000}
+.peao .foto{flex:1;min-height:0;width:100%;border:2px solid var(--c);border-radius:6px;overflow:hidden;background:#092226}.peao .foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.peao b{width:100%;text-align:center;font-size:11px;line-height:14px;height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peao{position:relative}.sobre{display:flex;justify-content:center;gap:1px;position:absolute;left:0;right:0;bottom:15px;z-index:1}.sobre .ico{--ico:var(--it,17px);border-radius:4px;box-shadow:0 0 0 1.5px #04181b}
+.chefe .foto{box-shadow:0 0 0 1px #ffc53d,0 0 8px #ffc53d99}.chefe b{color:#ffdf8a}
+#mini .vertimes{height:auto;width:46px;padding:0;flex-direction:column;display:flex;align-items:center;justify-content:center;gap:9px;font-size:11.5px;font-weight:600;border-radius:7px;background:var(--casa)}#mini .vertimes:hover{background:var(--linha)}.seta{width:11px;height:11px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}[aria-expanded=true]>.seta{transform:translateY(3px) rotate(225deg)}
+.times{flex:none;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--lin)),1fr));gap:5px 8px;align-content:start;padding:6px 6px 8px;border-top:1px solid var(--linha);-webkit-app-region:no-drag}
+.nivel{display:flex;align-items:center;gap:3px;padding:5px 5px;background:#0b343a99;border-radius:8px}.nivel.fim{background:#14535a99}.nivel .nv{flex:none;width:50px;line-height:1.2}.nv b{font-size:14px}.nv small{display:block;font-size:10.5px;color:var(--suave)}.nivel .peao{flex:0 0 41px;width:41px}.nivel .peao .foto{flex:none;height:37px}.nivel .peao b{font-size:9.5px;line-height:12px;height:12px}.nv em{display:block;font-style:normal;font-size:10px;color:#ffd35c}
 #mini>.nomes{display:grid;grid-template-columns:auto auto;gap:3px 4px}#mini>.nomes .solta{height:21px}#mini>.nomes #abrir{grid-row:1/3;height:auto}
 .ic.xis{width:11px;height:11px;border:0;background:linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)}#fecha{-webkit-app-region:no-drag;width:auto;height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12.5px;font-weight:600;border-radius:7px;color:var(--suave)}#mini .fecha{color:var(--suave)}[data-modo=ampliado] #fecha{order:10}#fecha.certeza,#mini .fecha.certeza{background:var(--coral);color:#240804}
 #mini .tira .nomes{flex:none;flex-direction:column;gap:3px;width:78px}#mini .tira .nomes .solta{flex:1;height:auto;justify-content:flex-start}
