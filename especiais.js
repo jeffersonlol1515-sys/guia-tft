@@ -1,10 +1,10 @@
-// Abas internas de "Itens & Emblemas": radiantes e artefatos, e emblemas. Receitas e efeitos: site/textos.js, dos dados do jogo. Campeões e comps: os do guia.
+// Seções de "Itens & Emblemas" que vêm depois dos itens normais: radiantes e artefatos, e emblemas. Receitas e efeitos: site/textos.js, dos dados do jogo. Campeões e comps: os do guia.
 window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
   const { T, el, LETRAS, letras, letraAug, selo, nomeItem, nomeTrait, nomeAug, textoAug, iconeAug, icone, porNome } = Nucleo;
   const { receitas = {}, textos = {} } = window.TFT_ESPECIAIS || {}, GRUPOS = { artefatos: 'Artefatos', radiantes: 'Radiantes' };
-  const ABAS = { '': 'Itens completos', artefatos: 'Radiantes e Artefatos', radiantes: 'Radiantes e Artefatos', emblemas: 'Emblemas' };
-  const abas = a => el('nav', { class: 'vizinhas abatier abas-esp', 'aria-label': 'Tipo de item' }, ['', 'artefatos', 'emblemas'].map(k => el('a', { href: '#itens' + (k && '-' + k), ...((a === 'radiantes' ? 'artefatos' : a) === k ? { 'aria-current': 'page' } : {}) }, ABAS[k])));
-  const semTiers = nome => [band(el('h1', {}, nome), el('p', {}, 'Os tiers ainda não chegaram neste pacote de dados.'))];
+  const SECOES = { normais: 'Itens normais', artefatos: 'Radiantes e Artefatos', emblemas: 'Emblemas' }, desce = (k, behavior) => document.getElementById('sec-' + k)?.scrollIntoView({ behavior });
+  // Atalhos que rolam até cada seção. Repetem no começo de cada uma, para não precisar voltar ao topo.
+  const atalhos = a => el('div', { class: 'chips atalhos-esp', role: 'group', 'aria-label': 'Ir para' }, Object.entries(SECOES).map(([k, n]) => el('button', { class: 'tab', ...(k === a ? { 'aria-current': 'true' } : {}), onclick: () => desce(k, 'smooth') }, n)));
   const busca = (id, dica) => el('input', { type: 'search', placeholder: dica, 'aria-label': dica, id }), liga = c => el('a', { href: '#comps-' + c.id }, selo(c.tier), ' ' + c.nome);
   const letraSel = l => el('h2', { 'aria-label': 'Tier ' + l }, el('span', {}, l));
   const pular = lista => el('div', { class: 'chips', role: 'group', 'aria-label': 'Ir para o tier' }, [...lista.children].map(s => el('button', { class: 'tab pula t' + s.dataset.tier, title: 'Ir para o tier ' + s.dataset.tier, onclick: () => s.scrollIntoView({ behavior: 'smooth' }) }, s.dataset.tier)));
@@ -13,7 +13,6 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
   // campeão -> comps em que ele leva a peça, dos mais citados aos menos
   const quemUsa = (n, g) => { const m = new Map(); for (const c of T.comps) for (const [q, e] of Object.entries(c.especiais || {})) if (e[g]?.includes(n)) m.set(q, [...(m.get(q) || []), c]); return [...m].sort((a, b) => b[1].length - a[1].length); };
   function especiais(aba) {
-    if (!T.tiers) return semTiers('Radiantes e Artefatos');
     let so = aba === 'radiantes' ? aba : ''; const lista = el('div', { class: 'escada' }), det = el('aside', { class: 'ficha detalhe explica', role: 'status' }), conta = el('p', { class: 'nota', role: 'status' });
     const ver = b => {
       const { nome: n, g, quem } = b.peca; lista.querySelectorAll('[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', false)); b.setAttribute('aria-pressed', true);
@@ -36,7 +35,7 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
       if (!lista.querySelector('[data-grupo]:not([hidden]) .peca-esp[aria-pressed=true]:not([hidden])')) { const b = lista.querySelector('[data-grupo]:not([hidden]) .peca-esp:not([hidden])'); if (b) ver(b); }
     };
     q.addEventListener('input', upd); upd();
-    return [band(el('h1', {}, 'Itens & Emblemas'), abas(aba), el('h2', {}, 'Radiantes e Artefatos'), fonte(), el('div', { class: 'filtros' }, q, el('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de item' }, chips), pular(lista), conta), el('div', { class: 'comdetalhe' }, lista, det)),
+    return [band(el('h2', { id: 'sec-artefatos' }, 'Radiantes e Artefatos'), atalhos('artefatos'), fonte(), el('div', { class: 'filtros' }, q, el('div', { class: 'chips', role: 'group', 'aria-label': 'Tipo de item' }, chips), pular(lista), conta), el('div', { class: 'comdetalhe' }, lista, det)),
       claro(el('h3', {}, 'De onde vêm'), el('p', {}, 'Artefatos e itens radiantes não se fazem com componentes. Eles chegam prontos, por aprimoramentos e recompensas da partida.'), el('p', { class: 'nota' }, 'Artefatos por campeão seguem os autores citados na página de Tiers. Radiantes por campeão são leitura nossa: a versão radiante dos itens que ele já usa na comp.'))];
   }
 
@@ -49,7 +48,6 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
   // Emblema que nenhuma comp do guia usa: campeões indicados pela SeeMeta em 01/01/2027.
   const SOLTOS = { 'True Damage Emblem': ['Yone', 'Evelynn', 'Xayah'] };
   function emblemas() {
-    if (!T.tiers) return semTiers('Emblemas');
     let so = ''; const lista = el('div', { class: 'escada' }), conta = el('p', { class: 'nota', role: 'status' });
     const cartao = n => {
       const tr = n.slice(0, -7), rec = receitas[n] || null, faz = !!rec?.length, augs = dao(tr);
@@ -73,8 +71,10 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
       conta.textContent = n ? `${n} ${n === 1 ? 'emblema' : 'emblemas'}.` : 'Nada com esse nome.';
     };
     q.addEventListener('input', upd); upd();
-    return [band(el('h1', {}, 'Itens & Emblemas'), abas('emblemas'), el('h2', {}, 'Emblemas'), el('p', {}, 'O emblema dá a trait para quem não tem. Crie com ', nomeItem('Spatula'), ' ou ', nomeItem('Frying Pan'), ' e mais um componente.'), fonte(), el('div', { class: 'filtros' }, q, el('div', { class: 'chips', role: 'group', 'aria-label': 'Como conseguir' }, chips), pular(lista), conta), lista),
+    return [band(el('h2', { id: 'sec-emblemas' }, 'Emblemas'), atalhos('emblemas'), el('p', {}, 'O emblema dá a trait para quem não tem. Crie com ', nomeItem('Spatula'), ' ou ', nomeItem('Frying Pan'), ' e mais um componente.'), fonte(), el('div', { class: 'filtros' }, q, el('div', { class: 'chips', role: 'group', 'aria-label': 'Como conseguir' }, chips), pular(lista), conta), lista),
       claro(...(daAcaso.length ? [el('h3', {}, 'Aprimoramentos que dão um emblema ao acaso'), el('div', { class: 'augs-esp' }, daAcaso.map(chipAug))] : []), el('h3', {}, 'Como ler'), el('p', {}, '"Ideal em" é a indicação dos autores citados na página de Tiers. "Cabe em" é sugestão nossa: alguém da comp sem a trait e sem itens próprios. Não use em quem já tem a trait.'), el('p', { class: 'nota' }, `Receitas dos dados do jogo, Set ${T.set}.`))];
   }
-  return { ABAS, abas, pagina: a => a === 'emblemas' ? emblemas() : especiais(a) };
+  // id: artefatos, radiantes ou emblemas abre a página já naquela seção.
+  const secoes = id => { const k = id === 'radiantes' ? 'artefatos' : id; if (k === 'artefatos' || k === 'emblemas') setTimeout(() => desce(k, 'instant'), 80); return T.tiers ? [...especiais(id), ...emblemas()] : []; };
+  return { atalhos, secoes };
 };
