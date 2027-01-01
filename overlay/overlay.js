@@ -51,15 +51,15 @@ const P = {
   times: () => { const us = noNivel(comp, nv).us, vs = comp.grupo ? T.comps.filter(c => c.grupo === comp.grupo) : []; return [
     ...(comp.condicao ? [el('p', { class: 'condicao' }, el('b', {}, 'Só com ' + nomeCondicao(comp)), comp.condicao.aprimoramento ? ' ' + textoAug(comp.condicao.aprimoramento) : '')] : []),
     ...(vs.length > 1 ? [el('select', { id: 'variacao', 'aria-label': 'Variação da comp', onchange: e => escolher(vs.find(c => c.id === e.target.value)) }, vs.map(c => el('option', { value: c.id, ...(c === comp ? { selected: '' } : {}) }, `${c.tier || ''} ${c.nome}`)))] : []), ...mapa(comp), traits(us.map(u => u.nome)), el('h3', {}, 'Todos os níveis'), times(comp)]; },
-  inicio: () => [...(modo === 'ampliado' ? [] : [el('h3', {}, 'Time de cada nível'), ...mapa(comp)]), ...essencial(comp)],
-  unidades: () => [unidades(comp), el('h3', {}, 'Campeões para comprar'), loja(comp), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : []), ...desbloqueios()],
+  inicio: () => [...(modo === 'ampliado' ? [] : [el('h3', {}, 'Time de cada nível'), ...mapa(comp)]), ...desbloqueios(), ...essencial(comp)],
+  unidades: () => [...desbloqueios(), unidades(comp), el('h3', {}, 'Campeões para comprar'), loja(comp), ...(comp.flex?.length ? [el('h3', {}, 'Peças que você pode trocar'), trocas(comp)] : [])],
   itens: () => { const t = Nucleo.comArtefato(comp); return [itens(comp), ...(t.length ? [el('h3', {}, 'Com artefato, complete assim'), ...t, el('p', { class: 'aviso' }, 'Artefatos da fonte. Os outros dois são os primeiros itens da comp, sugestão nossa.')] : []), ...(comp.especiais ? [el('h3', {}, 'Se você tiver um destes'), especiais(comp)] : []), fonte()]; },
   aprimoramentos: () => [el('p', { class: 'nota' }, 'Os que combinam com esta comp, do melhor tier para o pior.'), aprimoramentos(comp), fonte()],
   componentes: () => [el('p', { class: 'nota' }, 'O que cada componente vira nesta comp. Em branco, item principal. Apagado, alternativa.'), componentes(comp)],
   traits: () => [el('p', { class: 'nota' }, 'As traits do time final e quem entra em cada uma.'), sinergias(comp)],
   dicas: () => [el('h3', {}, 'Plano de jogo'), plano(comp), el('h3', {}, 'Posicionamento final'), ...(modo === 'faixa' ? [tabuleiro(comp.fases.final, null, comp)] : []), el('p', {}, comp.posicionamento), ...desbloqueios(), el('p', { class: 'aviso' }, AVISO)]
 };
-const desbloqueios = () => comp.desbloqueios.length ? [el('h3', {}, 'Desbloqueios'), ...comp.desbloqueios.map(d => el('p', {}, d))] : [];
+const desbloqueios = () => Nucleo.liberar(comp).length ? [el('h3', {}, 'Campeões para liberar'), Nucleo.quemLiberar(comp)] : [];
 const fonte = () => T.tiers ? el('p', { class: 'aviso' }, `Tiers: opinião de ${T.tiers.fontes.principal.nome}, patch ${T.tiers.patch}. Não são estatística.`) : '';
 const abas = o => botoes(o, o[aba] ? aba : 'itens', k => { aba = k; gravar('aba', k); $('corpo').scrollTop = 0; }, 'abas');
 function conteudo() {
@@ -86,7 +86,7 @@ function faixa(c) {
   const us = c.fases.final.map(u => u.nome).filter(n => !soItens || itens(n).length || feitos(n).length).sort((a, b) => (b === c.carregador) - (a === c.carregador) || !!itens(b).length - !!itens(a).length || porNome.get(a).custo - porNome.get(b).custo);
   // As estrelas são o alvo da comp no guia, não o que está na partida.
   return el('div', { class: 'peoes' }, us.map(n => el('div', { class: 'peao' + (n === c.carregador ? ' chefe' : ''), style: '--c:' + cor(n), 'data-quem': n }, el('i', { class: 'est', title: c.tresEstrelas.includes(n) ? 'Objetivo da comp: 3 estrelas' : '' }, c.tresEstrelas.includes(n) ? '★★★' : ''),
-    el('div', { class: 'foto', title: n }, retrato(n)), itensFaixa(n, itens(n)), el('b', {}, nomeCurto(n)))));
+    el('div', { class: 'foto', title: n }, retrato(n)), Nucleo.trava(n), itensFaixa(n, itens(n)), el('b', {}, nomeCurto(n)))));
 }
 function times(c) {
   const l = porNivel(c).filter(x => !x.sobra), maior = Math.max(...l.map(x => x.us.length));

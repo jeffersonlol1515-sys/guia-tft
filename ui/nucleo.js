@@ -20,6 +20,25 @@ window.Nucleo = (() => {
     }).sort((a, b) => (b.ativo > 0) - (a.ativo > 0) || b.total - a.total || a.nome.localeCompare(b.nome));
   }
   const curto = n => n.replace(' & Willump', '').replace('True Damage ', 'TD ').replace(' Glasc', '');
+  // Campeões que não aparecem na loja até a pessoa cumprir uma condição: [nível mínimo, condição, traits que contam, campeões que contam].
+  // Conferido em 01/01/2027 (patch 19.2b) em três fontes que batem: SeeMeta, PivotTFT e a wiki do LoL. {Trait} vira o nome do jogo em português.
+  const LIBERA = { 'Kobuko': [0, 'Tenha Ziggs 2 estrelas com um item', [], ['Ziggs']], 'Ashe': [0, 'Coloque dois itens em um campeão {Beach Pop}', ['Beach Pop']], 'Lulu': [0, 'Com a {Hyperpop} ativa, faça os campeões dela conjurarem 10 vezes', ['Hyperpop']], 'Samira': [0, 'Coloque dois itens em um campeão {Classical}, {Renegade} ou {Trickshot}', ['Classical', 'Renegade', 'Trickshot']], 'Seraphine': [0, 'Atualize a loja 4 vezes antes do carrossel do estágio 2'],
+    'Tristana': [0, 'Consiga 5 abates com a {Hyperpop} ativa', ['Hyperpop']], 'Evelynn': [0, 'Coloque em campo 3 campeões diferentes {K/DA} ou {Renegade}', ['K/DA', 'Renegade']], 'Tibbers': [0, 'Tenha Annie 2 estrelas com um item', [], ['Annie']], 'Alistar': [7, 'Coloque uma Cota de Malha em um conjurador ou atirador'], 'Alune': [7, 'Coloque em campo 4 campeões diferentes {Heartsteel} ou {Prodigy}', ['Heartsteel', 'Prodigy']],
+    'Jinx': [7, 'Coloque três itens em um campeão {Ionic Spark} ou {Hitmaker}', ['Ionic Spark', 'Hitmaker']], 'Kayle': [7, 'Coloque em campo 4 campeões diferentes {Pentakill} ou {Swiftstriker}', ['Pentakill', 'Swiftstriker']], 'Thresh': [0, 'Prenda inimigos por 275 segundos no total com a {Classical}', ['Classical']], 'Vayne': [7, 'Some 5 estrelas em campeões diferentes {Rock} ou {Trickshot} em campo', ['Rock', 'Trickshot']],
+    'Wukong': [0, 'Seu time causa 25.000 de dano com a Xayah em campo', [], ['Xayah']], 'Yasuo': [7, 'Some 6 estrelas em campeões diferentes {True Damage} ou {Slayer} em campo. Exemplo: três deles com 2 estrelas', ['True Damage', 'Slayer']], 'Zac': [7, 'Coloque em campo 5 campeões diferentes {Beach Pop} ou {Juggernaut}', ['Beach Pop', 'Juggernaut']],
+    'True Damage Akali': [0, 'Ganhe 320 de Bling da {True Damage}. Só vale se a Akali K/DA ainda não foi liberada', ['True Damage']], 'K/DA Akali': [0, 'Some 12 estrelas em campeões {K/DA} diferentes. Só vale se a Akali True Damage ainda não foi liberada', ['K/DA']], 'Aphelios': [0, 'Tenha Alune ou Yone 2 estrelas', [], ['Alune', 'Yone']], 'Gwen': [0, 'Faça os fãs da {Ionic Spark} comemorarem 250 vezes', ['Ionic Spark']],
+    'Janna': [0, 'Ganhe 25 de ouro de juros com a Xayah em campo', [], ['Xayah']], 'Lee Sin': [0, 'Cause 40 de dano em jogadores com a Xayah em campo', [], ['Xayah']], 'Mordekaiser': [0, 'Some 9 estrelas em campeões {Pentakill} diferentes em campo', ['Pentakill']], 'Pyke': [7, 'Termine um combate com 85 de ouro ou mais'], 'Taliyah': [0, 'Comece um combate com um campeão de cada custo em casas da {Beach Pop}', ['Beach Pop']],
+    'Teemo': [0, 'Junte 900 de hype da {Hyperpop}', ['Hyperpop']], 'Vladimir': [8, 'Deixe só 1 campeão nas duas linhas da frente'], 'Rakan': [8, 'Vença 4 combates seguidos ou perca 3 seguidos'], 'Smeech': [9, 'Ative 9 traits ou mais, sem contar as únicas'], 'Sona': [10, 'Inspire campeões {Collab} 20 vezes em combates contra jogadores', ['Collab']], 'Baron Nashor': [0, 'Junte os 5 integrantes da banda do Malzahar e cause 60.000 de dano com o seu Malzahar mais forte', [], ['Malzahar']] };
+  const comoLiberar = n => { const l = LIBERA[n]; return l && (l[0] ? `A partir do nível ${l[0]}. ` : '') + l[1].replace(/\{(.+?)\}/g, (_, t) => nomeTrait(t)) + '.'; };
+  const trava = n => { if (!LIBERA[n]) return null; const s = el('span', { class: 'trava', title: `Precisa liberar ${n}. ${comoLiberar(n)}` }); s.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 018 0v2h1v8H3V7zm2 0h4V5a2 2 0 00-4 0z" fill="currentColor" fill-rule="evenodd"/></svg>'; return s; };
+  // Quem precisa ser liberado nesta comp, do mais barato ao mais caro. As peças de troca vêm no fim, como opcionais.
+  function liberar(c) {
+    const time = [...new Set(porNivel(c).flatMap(x => x.us.map(u => u.nome)))], ordena = l => l.filter(n => LIBERA[n] && porNome.has(n)).sort((a, b) => porNome.get(a).custo - porNome.get(b).custo);
+    const conta = n => { const [, , ts = [], cs = []] = LIBERA[n]; return time.filter(q => q !== n && (cs.includes(q) || porNome.get(q).traits.some(t => ts.includes(t)))).concat(cs.filter(q => !time.includes(q) && porNome.has(q))); };
+    return [...ordena(time).map(n => [n, false]), ...ordena([...new Set((c.flex || []).map(f => f.entra))].filter(n => !time.includes(n))).map(n => [n, true])].map(([nome, opcional]) => ({ nome, opcional, nivel: LIBERA[nome][0], conta: conta(nome) }));
+  }
+  const quemLiberar = c => { const l = liberar(c); return l.length ? el('div', { class: 'liberar' }, l.map(x => el('article', { class: x.opcional ? 'opcional' : '', 'data-libera': x.nome, style: '--c:' + cor(x.nome) }, el('div', { class: 'l-foto' }, retrato(x.nome), trava(x.nome)), el('div', {}, el('b', {}, x.nome, x.nivel ? el('i', {}, 'Nv ' + x.nivel + '+') : null, x.opcional ? el('i', { class: 'l-op' }, 'Opcional') : null), el('p', {}, comoLiberar(x.nome).replace(/^A partir do nível \d+\. /, '')),
+    x.conta.length ? el('div', { class: 'l-conta' }, el('small', {}, 'Contam na comp:'), x.conta.slice(0, 8).map(q => { const r = retrato(q) || el('span', {}); r.title = q; r.alt = q; r.style.setProperty('--c', cor(q)); return r; })) : null)))) : null; };
   const retrato = n => icones.campeoes[n] ? el('img', { src: url(icones.campeoes[n]), alt: '', loading: 'lazy' }) : null;
   const face = n => [retrato(n) || el('span', {}), el('em', {}, curto(n))];
   function tabuleiro(unidades, aoClicar, comp) {
@@ -31,7 +50,7 @@ window.Nucleo = (() => {
         if (aoClicar) { a.type = 'button'; a['aria-label'] = `Linha ${l}, casa ${c}: ${n || 'vazia'}`; a['data-casa'] = l + ',' + c; if (n) a.draggable = true; a.onclick = () => aoClicar(l, c, n); }
         const h = el(aoClicar ? 'button' : 'div', a, n ? face(n) : []);
         if (!n || !(comp || u.itens)) { f.append(h); continue; }
-        f.append(el('div', { class: 'vaga', ...(comp ? { 'data-dono': n } : {}) }, h, est > 1 ? el('i', { class: 'estrelas', title: est + ' estrelas' }, '★'.repeat(est)) : null,
+        f.append(el('div', { class: 'vaga', ...(comp ? { 'data-dono': n } : {}) }, h, est > 1 ? el('i', { class: 'estrelas', title: est + ' estrelas' }, '★'.repeat(est)) : null, trava(n),
           its?.length ? el('div', { class: 'mini' }, its.map(icone)) : null));
       }
       t.append(f);
@@ -58,7 +77,7 @@ window.Nucleo = (() => {
     c.emblemas?.length ? el('article', { class: 'kit emblemas' }, el('h4', {}, 'Emblemas'), el('div', { class: 'grupo' }, c.emblemas.map(e => peca(e.nome, [e.quem ? 'Em ' + e.quem : e.sobe ? 'Em quem não tem a trait' : 'Em qualquer campeão', e.sobe ? `chega a ${e.sobe} na formação final` : ''].filter(Boolean).join(', '))))) : null,
     Object.entries(c.especiais).map(([n, g]) => el('article', { class: 'kit', 'data-quem': n, style: '--c:' + cor(n) }, el('h4', {}, retrato(n), n), el('div', { class: 'duplo' }, grupo('Artefatos', g.artefatos), grupo('Radiantes', g.radiantes))))) : null;
   // Trocas que a fonte aceita na formação final, e a condição das comps que dependem de um aprimoramento ou item.
-  const trocas = c => c.flex?.length ? el('div', { class: 'trocas' }, c.flex.map(f => el('div', { class: 'troca' }, [f.entra, f.sai].filter(Boolean).flatMap((n, i) => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); return [i ? el('small', {}, 'no lugar de') : null, r, el('b', {}, n)]; })))) : null;
+  const trocas = c => c.flex?.length ? el('div', { class: 'trocas' }, c.flex.map(f => el('div', { class: 'troca' }, [f.entra, f.sai].filter(Boolean).flatMap((n, i) => { const r = retrato(n) || el('span', {}); r.style.setProperty('--c', cor(n)); return [i ? el('small', {}, 'no lugar de') : null, r, el('b', {}, n), trava(n)]; })))) : null;
   const nomeCondicao = c => c.condicao ? c.condicao.aprimoramento ? nomeAug(c.condicao.aprimoramento) : c.condicao.item ? nomeItem(c.condicao.item) : c.condicao.texto : '';
   const nomeAug = k => (window.TFT_AUGS || {})[k] || k, textoAug = k => (window.TFT_AUGS_TEXTO || {})[k] || '';
   const aug = k => el('div', { class: 'aug', title: textoAug(k) }, el('span', { class: 'comselo' }, iconeAug(k) ? el('img', { src: iconeAug(k), alt: '', loading: 'lazy' }) : null, selo(letraAug.get(k))), el('b', {}, nomeAug(k)));
@@ -110,7 +129,7 @@ window.Nucleo = (() => {
     el('div', { class: 'usos' }, k.itens.map(i => el('div', { class: 'uso' + (i.principal ? ' bom' : '') }, el('span', { class: 'conta' }, '+', icone(i.com), '=', icone(i.nome)), el('span', { class: 'txt' }, nomeItem(i.nome)), el('span', { class: 'quem' }, i.quem.map(q => { const r = retrato(q); r?.setAttribute('title', q); return r || q; }))))))));
   const arte = n => icones.splash?.[n] ? url(icones.splash[n]) : '', splash = c => arte(c.carregador) ? `url("${arte(c.carregador)}")` : 'none';
   const compras = c => [...new Set(Object.values(c.fases).flat().map(u => u.nome))].filter(n => c.fases.final.some(u => u.nome === n)).sort((a, b) => porNome.get(a).custo - porNome.get(b).custo);
-  const loja = c => el('div', { class: 'loja' }, compras(c).map(n => el('div', { class: 'carta', style: '--c:' + cor(n), title: n }, retrato(n), el('b', {}, curto(n)), el('i', {}, porNome.get(n).custo))));
+  const loja = c => el('div', { class: 'loja' }, compras(c).map(n => el('div', { class: 'carta', style: '--c:' + cor(n), title: n }, retrato(n), el('b', {}, curto(n)), el('i', {}, porNome.get(n).custo), trava(n))));
   const niveis = c => el('div', { class: 'niveis' }, Object.entries(c.niveis).map(([n, e]) => el('div', {}, el('b', {}, 'Nv ' + n), e)));
   const plano = c => el('ol', { class: 'plano' }, c.plano.map(p => el('li', {}, p)));
   // Posição antes do time final: é sugestão nossa, com a mesma regra em todas as comps. Quem aguenta fica no centro da frente, e quem bate de longe fica no canto do carregador.
@@ -123,7 +142,7 @@ window.Nucleo = (() => {
   // Time de cada nível. O guia traz o early (4), o mid (6) e o final. Os níveis do meio são sugestão nossa: quem já está no time fica, depois entra quem leva item, depois o mais barato.
   function porNivel(c) {
     const { early, mid, final: fim } = c.fases, custo = u => porNome.get(u.nome).custo, leva = u => !!c.itens[u.nome]?.length, tem = (l, u) => l.some(x => x.nome === u.nome);
-    const parte = (alvo, antes, q) => [...alvo].sort((a, b) => tem(antes, b) - tem(antes, a) || leva(b) - leva(a) || custo(a) - custo(b)).slice(0, q), l = [{ n: early.length, us: early }];
+    const preso = (u, q) => (LIBERA[u.nome]?.[0] || 0) > q, parte = (alvo, antes, q) => [...alvo].sort((a, b) => preso(a, q) - preso(b, q) || tem(antes, b) - tem(antes, a) || leva(b) - leva(a) || custo(a) - custo(b)).slice(0, q), l = [{ n: early.length, us: early }];
     for (let n = early.length + 1; n < mid.length; n++) l.push({ n, us: lugar(c, parte(mid, l.at(-1).us, n)), nossa: true });
     l.push({ n: mid.length, us: mid, nossa: !!c.midNosso });
     for (let n = mid.length + 1; n < fim.length; n++) l.push({ n, us: parte(fim, l.at(-1).us, n), nossa: true, casas: true });
@@ -137,5 +156,5 @@ window.Nucleo = (() => {
     tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
+  return { LIBERA, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

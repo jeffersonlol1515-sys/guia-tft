@@ -72,7 +72,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
     $('doca').replaceChildren(el('div', { class: 'd-topo' }, el('b', {}, 'Overlay'), el('span', { class: 'luz' + (S.visivel ? ' on' : '') }, S.visivel ? 'Na tela' : 'Escondido')),
       ...(c ? [el('a', { class: 'd-comp', href: '#comps-' + c.id, style: `--s:${artes(c)};--c:${cor(c.carregador)}` }, selo(c.tier), el('b', {}, c.nome), el('small', {}, c.estilo))] : [el('div', { class: 'd-vazio' }, el('p', {}, 'Escolha uma comp para levar ao jogo.'), el('a', { class: 'acao', href: '#comps' }, 'Ver as comps'))]),
       liga(), modos(),
-      ...(c ? [...Nucleo.mapa(c, nv, n => { nv = n; doca(); }),
+      ...(c ? [...Nucleo.mapa(c, nv, n => { nv = n; doca(); }), ...(Nucleo.liberar(c).length ? [el('h3', {}, 'Campeões para liberar'), Nucleo.quemLiberar(c)] : []),
         el('h3', {}, 'O que você tem'), pecas1.barra(), el('h3', {}, 'Seus aprimoramentos'), pecas1.escolhidos(c), pecas1.agora(c), el('h3', {}, 'Quando upar'), subir(c), el('h3', {}, 'Melhores aprimoramentos'), el('div', { class: 'augs1' }, melhores(c, 6).map(aug)), ...(pecas(c).length ? [el('h3', {}, 'Artefatos'), ...pecas(c)] : []),
         btn('Copiar para o TFT', async () => avisar(await J?.copiar(c.codigo) ? 'Código copiado. Cole no Planejador de Equipe do TFT.' : 'Não consegui copiar o código.'), 'acao', { class: 'acao largo', title: 'No TFT, cole no Planejador de Equipe e ele marca a loja' })] : []));
   }
