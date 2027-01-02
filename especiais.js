@@ -2,11 +2,13 @@
 window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
   const { T, el, LETRAS, letras, letraAug, selo, nomeItem, nomeTrait, nomeAug, textoAug, iconeAug, icone, porNome, retrato, cor } = Nucleo;
   const { receitas = {}, textos = {} } = window.TFT_ESPECIAIS || {}, GRUPOS = { artefatos: 'Artefatos', radiantes: 'Radiantes' };
-  const SECOES = { normais: 'Itens normais', artefatos: 'Radiantes e Artefatos', emblemas: 'Emblemas' }, desce = (k, behavior) => document.getElementById('sec-' + k)?.scrollIntoView({ behavior });
+  const SECOES = { normais: 'Itens normais', artefatos: 'Radiantes e Artefatos', suporte: 'Suporte', emblemas: 'Emblemas' }, desce = (k, behavior) => document.getElementById('sec-' + k)?.scrollIntoView({ behavior });
+  // Itens de suporte: só vêm do aprimoramento de mesmo nome. Sem letra geral, porque a fonte não classifica. A letra por campeão é nossa (NotaSuporte em app/nota.js).
+  const SUPORTE = (window.TFT_ESPECIAIS?.suporte || []).filter(n => window.TFT_ICONES?.itens[n]);
   let abreEspecial = () => {};
   const curto = n => n.replace(' & Willump', '').replace('True Damage ', 'TD ').replace(' Glasc', ''), ordem = l => l ? 'SABCD'.indexOf(l) : 9;
   // Uma comp como na faixa do overlay: nome, retratos, itens e o nome de cada campeão. usam: quem leva a peça aqui.
-  const kit = (c, q, n) => { const l = c.itens[q] || [], base = n.replace('Radiant ', ''); return l.includes(n) ? l : l.includes(base) ? l.map(x => x === base ? n : x) : letras.has(n) && !T.itens.some(i => i.nome === n) ? [n, ...l.slice(0, 2)] : l; };
+  const kit = (c, q, n) => { const l = c.itens[q] || [], base = n.replace('Radiant ', ''); return l.includes(n) ? l : l.includes(base) ? l.map(x => x === base ? n : x) : (letras.has(n) || SUPORTE.includes(n)) && !T.itens.some(i => i.nome === n) ? [n, ...l.slice(0, 2)] : l; };
   function comoFaixa(c, usam, n, texto, mini) {
     const us = c.fases.final.map(u => u.nome).sort((a, b) => usam.includes(b) - usam.includes(a) || (b === c.carregador) - (a === c.carregador) || !!c.itens[b]?.length - !!c.itens[a]?.length || porNome.get(a).custo - porNome.get(b).custo);
     return el('a', { class: 'comp-esp' + (mini ? ' enxuta' : ''), href: '#comps-' + c.id }, el('div', { class: 'nome-comp' }, selo(c.tier), el('b', {}, c.nome), texto ? el('small', {}, texto) : ''),
@@ -27,7 +29,7 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
     notaItem ||= window.NotaItem({ T, Nucleo }); let m = null;
     for (const c of T.comps) if (c.fases.final.some(u => u.nome === q)) { const x = notaItem(c, q, n); if (!m || ordem(x.letra) < ordem(m.letra)) m = { ...x, c }; if (m.letra === 'S') break; }
     m ||= { ...notaItem(FORA, q, n), c: null };
-    const em = m.c ? 'em ' + m.c.nome : '', r = { q, letra: m.letra, porque: { 'Ideal nesta comp': 'Ideal ' + em, 'Alternativa nesta comp': 'Alternativa ' + em, 'Artefato indicado': 'Indicado ' + em, 'Indicado aqui para esta comp': 'Indicado ' + em, 'Ajuda esta comp': 'Ajuda a comp ' + (m.c?.nome || ''), 'A trait não entra nesta comp': 'A trait não entra nas comps deste campeão' }[m.porque] || m.porque };
+    const em = m.c ? 'em ' + m.c.nome : '', r = { q, letra: m.letra, porque: SUPORTE.includes(n) && m.c ? `${m.porque}, ${em}` : { 'Ideal nesta comp': 'Ideal ' + em, 'Alternativa nesta comp': 'Alternativa ' + em, 'Artefato indicado': 'Indicado ' + em, 'Indicado aqui para esta comp': 'Indicado ' + em, 'Ajuda esta comp': 'Ajuda a comp ' + (m.c?.nome || ''), 'A trait não entra nesta comp': 'A trait não entra nas comps deste campeão' }[m.porque] || m.porque };
     notas.set(k, r); return r;
   }
   // Os campeões de S a D, com busca. so: limita os que aparecem antes da busca (emblemas, em que quase todos da comp teriam a mesma letra).
@@ -117,8 +119,19 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
     return [band(el('h2', { id: 'sec-emblemas' }, 'Emblemas'), el('p', {}, 'O emblema dá a trait para quem não tem. Crie com ', nomeItem('Spatula'), ' ou ', nomeItem('Frying Pan'), ' e mais um componente.'), fonte(), el('div', { class: 'filtros' }, el('div', { class: 'chips', role: 'group', 'aria-label': 'Como conseguir' }, chips), pular(lista), conta), lista),
       claro(...(daAcaso.length ? [el('h3', {}, 'Aprimoramentos que dão um emblema ao acaso'), el('div', { class: 'augs-esp' }, daAcaso.map(chipAug))] : []), el('h3', {}, 'Como ler'), el('p', {}, '"Ideal em" é a indicação dos autores citados na página de Tiers. "Cabe em" é sugestão nossa: alguém da comp sem a trait e sem itens próprios. Não use em quem já tem a trait.'), el('p', { class: 'nota' }, `Receitas dos dados do jogo, Set ${T.set}.`))];
   }
-  // id: artefatos, radiantes ou emblemas abre a página já naquela seção.
-  const secoes = id => { const k = id === 'radiantes' ? 'artefatos' : id; if (k === 'artefatos' || k === 'emblemas') setTimeout(() => desce(k, 'instant'), 80); return T.tiers ? [...especiais(id), ...emblemas()] : []; };
+  // Em cada comp, quem leva melhor: primeiro as letras S, depois as A.
+  const suporteEm = n => { notaItem ||= window.NotaItem({ T, Nucleo }); return T.comps.map(c => { const q = [...new Set(c.fases.final.map(u => u.nome))].map(q => [q, notaItem(c, q, n).letra]).sort((a, b) => ordem(a[1]) - ordem(b[1]))[0]; return { c, quem: q[0], letra: q[1] }; }).filter(u => 'SA'.includes(u.letra)).sort((a, b) => ordem(a.letra) - ordem(b.letra) || !!a.c.condicao - !!b.c.condicao || ordem(a.c.tier) - ordem(b.c.tier)); };
+  function suporte() {
+    if (!SUPORTE.length || !window.NotaItem) return [];
+    const cartao = n => {
+      const us = suporteEm(n), uso = u => comoFaixa(u.c, [u.quem], n, 'em ' + u.quem, true), vem = AUGS.filter(k => limpo(nomeAug(k)) === limpo(nomeItem(n)));
+      return el('article', { class: 'ficha emb-esp', id: 'sup-' + slug(n) }, el('div', { class: 'topo2' }, icone(n), el('h3', {}, nomeItem(n))), ...efeito(n), vem.length ? [el('h4', {}, 'Aprimoramento que dá'), el('div', { class: 'augs-esp' }, vem.map(chipAug))] : null, ...tierPorCampeao(n, [...new Set(us.map(u => u.quem))]),
+        el('h4', {}, 'Comps que aproveitam'), us.length ? el('div', { class: 'comps-esp' }, us.slice(0, 3).map(uso)) : el('p', { class: 'nota' }, 'Nenhuma comp do guia aproveita bem.'), us.length > 3 ? el('details', {}, el('summary', {}, `Mais ${us.length - 3} ${us.length === 4 ? 'comp' : 'comps'}`), el('div', { class: 'comps-esp' }, us.slice(3).map(uso))) : null);
+    };
+    return [band(el('h2', { id: 'sec-suporte' }, 'Itens de suporte'), el('p', {}, 'Não se fazem com componentes: cada um vem do aprimoramento de mesmo nome. O efeito também alcança quem está perto, então prefira um campeão sem item próprio, ao lado de quem aproveita.'), el('p', { class: 'nota' }, 'A fonte dos tiers não classifica estes quatro. As letras por campeão e as comps são sugestão nossa, pelo tabuleiro final de cada comp.'), el('div', { class: 'cartoes-esp' }, SUPORTE.map(cartao)))];
+  }
+  // id: artefatos, radiantes, suporte ou emblemas abre a página já naquela seção.
+  const secoes = id => { const k = id === 'radiantes' ? 'artefatos' : id; if (['artefatos', 'suporte', 'emblemas'].includes(k)) setTimeout(() => desce(k, 'instant'), 80); return T.tiers ? [...especiais(id), ...suporte(), ...emblemas()] : []; };
   // Emblemas que se criam, no formato dos itens normais, para a tabela de componentes.
   const criaveis = Object.entries(receitas).filter(([, r]) => r.length).map(([nome, receita]) => ({ nome, receita, emblema: true, efeito: `Dá a trait ${nomeTrait(nome.slice(0, -7))} para quem não tem` }));
   const comEmblema = n => T.comps.flatMap(c => (c.emblemas || []).filter(e => e.nome === n).map(e => [e.quem || sugere(c, n.slice(0, -7)), c]));
@@ -129,9 +142,10 @@ window.PaginaEspeciais = ({ band, claro, limpo, slug, rosto, fonte }) => {
     const conta = l => { const m = new Map(); for (const [q] of l) m.set(q, (m.get(q) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
     const lista = [...T.componentes.map(n => pc(n, 'Componente', [])), ...T.itens.map(i => { const u = usa(i.nome); return pc(i.nome, 'Item normal', conta(u), i.receita.map(nomeItem)); }),
       ...Object.keys(GRUPOS).flatMap(g => Object.values(T.tiers?.itens[g] || {}).flat().map(n => { const u = quemUsa(n, g); return pc(n, g === 'artefatos' ? 'Artefato' : 'Radiante', u.map(x => x[0])); })),
+      ...SUPORTE.map(n => pc(n, 'Item de suporte', conta(suporteEm(n).map(u => [u.quem])))),
       ...Object.values(T.tiers?.itens.emblemas || {}).flat().map(n => { const u = comEmblema(n); return pc(n, 'Emblema', [...(u.length ? [] : SOLTOS[n] || []), ...conta(u)], (receitas[n] || []).map(nomeItem)); })];
     const dica = 'Buscar item, emblema ou campeão', q = el('input', { type: 'search', id: 'qitens', placeholder: dica, 'aria-label': dica, autocomplete: 'off' }), achados = el('section', { class: 'band achados-esp', hidden: '' }), corpo = el('div', {});
-    const abrir = n => { const x = lista.find(y => y.nome === n); if (!x) return; q.value = ''; upd(); if (x.tipo === 'Emblema') { const c = document.getElementById('emb-' + slug(n.slice(0, -7))); if (c) { [...c.closest('.escada').parentNode.querySelectorAll('.filtros .tab')].find(b => b.dataset.v === '')?.click(); c.classList.add('achado-esp'); c.scrollIntoView({ block: 'start' }); } } else if (x.tipo === 'Artefato' || x.tipo === 'Radiante') abreEspecial(n); else abrirNormal(n, x.tipo === 'Componente'); };
+    const abrir = n => { const x = lista.find(y => y.nome === n); if (!x) return; q.value = ''; upd(); if (x.tipo === 'Emblema') { const c = document.getElementById('emb-' + slug(n.slice(0, -7))); if (c) { [...c.closest('.escada').parentNode.querySelectorAll('.filtros .tab')].find(b => b.dataset.v === '')?.click(); c.classList.add('achado-esp'); c.scrollIntoView({ block: 'start' }); } } else if (x.tipo === 'Item de suporte') { const c = document.getElementById('sup-' + slug(n)); c?.classList.add('achado-esp'); c?.scrollIntoView({ block: 'start' }); } else if (x.tipo === 'Artefato' || x.tipo === 'Radiante') abreEspecial(n); else abrirNormal(n, x.tipo === 'Componente'); };
     const upd = () => {
       let pular1 = false; const t = limpo(q.value).split(' ').filter(Boolean), ha = t.length > 0; if (ha && achados.hidden) { achados.hidden = false; corpo.hidden = true; pular1 = true; } else if (!ha) { achados.hidden = true; corpo.hidden = false; return; }
       const todo = x => t.every(p => x.titulo.includes(p)), r = lista.filter(x => t.every(p => x.chave.includes(p))).sort((a, b) => todo(b) - todo(a) || b.titulo.startsWith(t[0]) - a.titulo.startsWith(t[0]));

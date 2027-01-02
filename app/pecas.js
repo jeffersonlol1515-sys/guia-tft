@@ -2,7 +2,7 @@
 // Fica na janela principal do app e no site (sem `usar`). Nada é lido da partida, e o overlay não muda com o que é marcado aqui.
 window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opcoes, vazio, btn, usar }) => {
   const { selo, icone, nomeItem, letras, tanque, normais, LETRAS } = Nucleo, COMP = T.componentes, receita = new Map([...T.itens.map(i => [i.nome, i.receita]), ...Object.entries(window.TFT_ESPECIAIS?.receitas || {}).filter(([n, r]) => n.endsWith(' Emblem') && r.length === 2)]), ordem = l => 'SABCD'.indexOf(l || 'D');
-  const porLetra = g => LETRAS.flatMap(l => T.tiers?.itens[g]?.[l] || []), GRUPOS = { componentes: ['Componentes', COMP], artefatos: ['Artefatos', porLetra('artefatos')], radiantes: ['Radiantes', porLetra('radiantes')], emblemas: ['Emblemas', porLetra('emblemas')], prontos: ['Itens prontos', porLetra('completos')] };
+  const porLetra = g => LETRAS.flatMap(l => T.tiers?.itens[g]?.[l] || []), GRUPOS = { componentes: ['Componentes', COMP], artefatos: ['Artefatos', porLetra('artefatos')], radiantes: ['Radiantes', porLetra('radiantes')], emblemas: ['Emblemas', porLetra('emblemas')], suporte: ['Suporte', (window.TFT_ESPECIAIS?.suporte || []).filter(n => window.TFT_ICONES?.itens[n])], prontos: ['Itens prontos', porLetra('completos')] };
   const radiante = n => 'Radiant ' + n, temRadiante = new Set(GRUPOS.radiantes[1]), PAPEL = { carry: 'Carregador principal', tank: 'Tanque principal', apoio: 'Também leva item' };
   const raridade = new Map(Object.entries(T.aprimoramentos || {}).flatMap(([g, o]) => Object.values(o).flat().map(k => [k, g])));
   // augs: até 3 aprimoramentos escolhidos. tenho: peças soltas. postos: itens que já estão em um campeão, cada um ocupando uma das 3 vagas. passado: para desfazer.

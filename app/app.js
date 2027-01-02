@@ -146,6 +146,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
 
   // busca em todo o guia
   const TUDO = [...T.comps.map(c => [c.nome, 'Comp', '#comps-' + c.id, () => retrato(c.carregador)]), ...T.campeoes.map(c => [c.nome, 'Campeão', '#campeoes-' + slug(c.nome), () => retrato(c.nome)]), ...T.itens.map(i => [nomeItem(i.nome), 'Item', '#itens-' + slug(i.nome), () => icone(i.nome)]),
+    ...(window.TFT_ESPECIAIS?.suporte || []).filter(n => window.TFT_ICONES?.itens[n]).map(n => [nomeItem(n), 'Item de suporte', '#itens-' + slug(n), () => icone(n)]),
     ...['artefatos', 'radiantes', 'emblemas'].flatMap(g => Object.values(T.tiers?.itens[g] || {}).flat().map(n => [nomeItem(n), { artefatos: 'Artefato', radiantes: 'Radiante', emblemas: 'Emblema' }[g], '#itens-' + slug(n), () => icone(n)])),
     ...[...new Set(T.campeoes.flatMap(c => c.traits))].map(t => [nomeTrait(t), 'Trait', '#traits', () => icTrait(t), 't-' + slug(t)]), ...Object.values(T.aprimoramentos || {}).flatMap(r => Object.values(r).flat()).map(k => [nomeAug(k), 'Aprimoramento', '#aprimoramentos', () => el('img', { src: iconeAug(k), alt: '' }), 'qaug'])].map(x => ({ nome: x[0], tipo: x[1], href: x[2], img: x[3], alvo: x[4], chave: limpo(x[0]) }));
   const q = $('tudo'), achados = $('achados'); let marcado = 0, lista = [];

@@ -45,3 +45,4 @@ body:has(.barra-esp) :is([id^=sec-],.emb-esp,.degrau.alto,.detalhe,.peca-esp){sc
 @media(max-width:900px){body:has(.barra-esp) .explica{max-height:78vh}}
 .explica h3:has(+.comps-esp),.detalhe h3:has(+.comps-esp){margin:20px 0 9px}
 @container(max-width:980px){.app .peca-esp .rostos img{width:28px;height:28px}}
+@media(max-width:600px){body:has(.barra-esp){--barra:132px}.atalhos-esp .tab{padding:6px 8px;font-size:12.5px;line-height:1.15;flex:1 1 auto;min-width:0}}
