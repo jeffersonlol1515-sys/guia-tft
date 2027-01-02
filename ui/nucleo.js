@@ -156,6 +156,8 @@ window.Nucleo = (() => {
   // Nada é sugerido a partir disso. Sem mudança, devolve a comp do guia.
   const lerMeus = () => { try { const m = JSON.parse(localStorage.getItem('o-meus')); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
   const itensDe = n => { const c = T.comps.filter(c => c.itens[n]?.length).sort((a, b) => 'SABCD'.indexOf(a.tier || 'D') - 'SABCD'.indexOf(b.tier || 'D'))[0]; return c ? c.itens[n].slice(0, 3) : []; };
+  // A comp do guia e a alterada pela pessoa contam em separado.
+  const chave = c => c.id + (c.prontos ? '*' : '');
   function minha(c) {
     const m = c && lerMeus()[c.id], ns = m?.niveis || {}, certo = us => Array.isArray(us) && us.length && us.every(u => porNome.has(u?.nome) && u.linha >= 1 && u.linha <= 4 && u.coluna >= 1 && u.coluna <= 7); if (!c || !Object.values(ns).some(certo)) return c;
     const l = porNivel(c), fim = c.fases.final.length, topo = Math.max(0, ...Object.keys(ns).map(Number).filter(n => n >= fim && certo(ns[n])));
@@ -170,5 +172,5 @@ window.Nucleo = (() => {
     tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.meu ? 'Time alterado por você.' : x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { LIBERA, minha, lerMeus, itensDe, liberarDe, cartoesLiberar, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
+  return { LIBERA, chave, minha, lerMeus, itensDe, liberarDe, cartoesLiberar, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

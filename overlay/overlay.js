@@ -103,7 +103,9 @@ function conteudo() {
 const TAMANHO = { p: .85, m: 1, g: 1.3 }, json = (k, p) => { try { return JSON.parse(ler(k)) ?? p; } catch { return p; } };
 // Itens que a pessoa já marcou como feitos no app. Vem desligado e liga em Ajustes. Só mostra o que está feito: os itens do guia e a ordem não mudam,
 // e os componentes marcados e as sugestões do app não entram aqui.
-const feitos = q => { if (json('faixa', {}).feito !== true) return []; try { const g = JSON.parse(localStorage.getItem('partida')); return g && Date.now() - g.em < 72e5 && Array.isArray(g.postos) ? g.postos.filter(p => p?.q === q && typeof p.n === 'string').map(p => p.n).slice(0, 3) : []; } catch { return []; } };
+// O item que veio de outra comp só aparece aqui depois que a pessoa confirma no app em quem ele fica.
+const noDono = p => { const k = comp && Nucleo.chave(comp); return !k ? p.q : p.auto?.[k] ? null : p.por?.[k] ?? p.q; };
+const feitos = q => { if (json('faixa', {}).feito !== true) return []; try { const g = JSON.parse(localStorage.getItem('partida')); return g && Date.now() - g.em < 72e5 && Array.isArray(g.postos) ? g.postos.filter(p => p && typeof p.n === 'string' && noDono(p) === q).map(p => p.n).slice(0, 3) : []; } catch { return []; } };
 // São 3 vagas por campeão, com a mesma regra da janela principal (Nucleo.vagas).
 function itensFaixa(q, ideais) {
   const v = Nucleo.vagas(q, ideais, feitos(q));
