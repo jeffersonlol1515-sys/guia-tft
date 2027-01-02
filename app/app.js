@@ -43,7 +43,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
       const [n, de, nome, img, letra] = TIPOS[tipo]; q1.placeholder = 'Buscar ' + n.toLowerCase(); abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tipo));
       grade.replaceChildren(...unir(T.comps.flatMap(de)).sort((a, b) => ordem(letra(a)) - ordem(letra(b)) || nome(a).localeCompare(nome(b))).map(v => el('button', { 'data-v': v, 'data-n': limpo(nome(v)), 'aria-pressed': tem(tipo, v), title: tipo === 'aug' ? Nucleo.textoAug(v) : nome(v), onclick: () => troca(tipo, v) }, el('span', { class: 'comselo' }, img(v) || '', letra(v) ? selo(letra(v)) : null), el('b', {}, nome(v))))); filtra();
     }
-    const filtra = () => grade.querySelectorAll('button').forEach(b => { b.hidden = !b.dataset.n.includes(limpo(q1.value)); });
+    const filtra = () => { const ef = tipo === 'aug' && q1.value.trim() ? new Set(Nucleo.buscarAug(q1.value).filter(x => x[1] !== 'nivel').map(x => x[0])) : null; grade.querySelectorAll('button').forEach(b => { b.hidden = !b.dataset.n.includes(limpo(q1.value)) && !(ef && ef.has(b.dataset.v)); }); };
     function pinta() {
       grade.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', tem(tipo, b.dataset.v)));
       marcas.replaceChildren(...escolhas.map(([t, v]) => el('button', { class: 'marca1', title: 'Tirar', onclick: () => troca(t, v) }, TIPOS[t][3](v), TIPOS[t][2](v), ' ×')), ...(escolhas.length ? [btn('Limpar', () => { escolhas = []; pinta(); }, 'tab')] : []));
@@ -148,16 +148,18 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   const TUDO = [...T.comps.map(c => [c.nome, 'Comp', '#comps-' + c.id, () => retrato(c.carregador)]), ...T.campeoes.map(c => [c.nome, 'Campeão', '#campeoes-' + slug(c.nome), () => retrato(c.nome)]), ...T.itens.map(i => [nomeItem(i.nome), 'Item', '#itens-' + slug(i.nome), () => icone(i.nome)]),
     ...(window.TFT_ESPECIAIS?.suporte || []).filter(n => window.TFT_ICONES?.itens[n]).map(n => [nomeItem(n), 'Item de suporte', '#itens-' + slug(n), () => icone(n)]),
     ...['artefatos', 'radiantes', 'emblemas'].flatMap(g => Object.values(T.tiers?.itens[g] || {}).flat().map(n => [nomeItem(n), { artefatos: 'Artefato', radiantes: 'Radiante', emblemas: 'Emblema' }[g], '#itens-' + slug(n), () => icone(n)])),
-    ...[...new Set(T.campeoes.flatMap(c => c.traits))].map(t => [nomeTrait(t), 'Trait', '#traits', () => icTrait(t), 't-' + slug(t)]), ...Object.values(T.aprimoramentos || {}).flatMap(r => Object.values(r).flat()).map(k => [nomeAug(k), 'Aprimoramento', '#aprimoramentos', () => el('img', { src: iconeAug(k), alt: '' }), 'qaug'])].map(x => ({ nome: x[0], tipo: x[1], href: x[2], img: x[3], alvo: x[4], chave: limpo(x[0]) }));
+    ...[...new Set(T.campeoes.flatMap(c => c.traits))].map(t => [nomeTrait(t), 'Trait', '#traits', () => icTrait(t), 't-' + slug(t)]), ...[...Nucleo.nivelAug.keys()].map(k => [nomeAug(k), 'Aprimoramento', '#aprimoramentos', () => el('img', { src: iconeAug(k), alt: '' }), 'qaug'])].map(x => ({ nome: x[0], tipo: x[1], href: x[2], img: x[3], alvo: x[4], chave: limpo(x[0]) }));
   const q = $('tudo'), achados = $('achados'); let marcado = 0, lista = [];
   const fechar = () => { achados.hidden = true; q.setAttribute('aria-expanded', false); q.removeAttribute('aria-activedescendant'); };
   function ir(r) {
     fechar(); q.value = ''; q.blur(); const ja = location.hash === r.href; if (ja) desenhar(); else location.hash = r.href;
-    if (r.alvo) setTimeout(() => { const a = $(r.alvo); if (!a) return; if (a.tagName === 'INPUT') { a.value = r.nome; a.dispatchEvent(new Event('input')); document.querySelector('.degrau-item:not([hidden])')?.click(); } else { a.scrollIntoView({ block: 'center' }); a.classList.add('achou'); } }, 60);
+    if (r.alvo) setTimeout(() => { const a = $(r.alvo); if (!a) return; if (a.tagName === 'INPUT') { a.value = r.busca || r.nome; a.dispatchEvent(new Event('input')); if (!r.busca) document.querySelector('.degrau-item:not([hidden])')?.click(); } else { a.scrollIntoView({ block: 'center' }); a.classList.add('achou'); } }, 60);
   }
   function procurar() {
     const t = limpo(q.value).trim(); if (!t) return fechar();
-    lista = TUDO.filter(x => x.chave.includes(t)).sort((a, b) => b.chave.startsWith(t) - a.chave.startsWith(t)).slice(0, 9); marcado = Math.min(marcado, Math.max(0, lista.length - 1));
+    lista = TUDO.filter(x => x.chave.includes(t)).sort((a, b) => b.chave.startsWith(t) - a.chave.startsWith(t)).slice(0, 9);
+    const ef = t.length > 2 ? Nucleo.buscarAug(q.value).filter(x => x[1] === 'efeito').length : 0; if (ef) lista = [...lista.slice(0, 8), { nome: `${ef} ${ef === 1 ? 'aprimoramento fala' : 'aprimoramentos falam'} de "${q.value.trim()}"`, tipo: 'Ver pelo efeito', href: '#aprimoramentos', img: () => null, alvo: 'qaug', busca: q.value.trim() }];
+    marcado = Math.min(marcado, Math.max(0, lista.length - 1));
     achados.replaceChildren(...(lista.length ? lista.map((x, i) => el('button', { id: 'ac' + i, role: 'option', tabindex: -1, 'aria-selected': i === marcado, onmousedown: e => e.preventDefault(), onclick: () => ir(x) }, x.img() || el('span'), el('b', {}, x.nome), el('small', {}, x.tipo))) : [el('p', {}, 'Nada com esse nome no guia.')]));
     achados.hidden = false; q.setAttribute('aria-expanded', true); q.setAttribute('aria-activedescendant', 'ac' + marcado);
   }

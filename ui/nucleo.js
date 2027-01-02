@@ -66,6 +66,17 @@ window.Nucleo = (() => {
   const LETRAS = ['S', 'A', 'B', 'C', 'D'], RARIDADES = { prata: 'Prata', ouro: 'Ouro', prismatico: 'Prismático' };
   const letras = new Map(Object.values(T.tiers?.itens || {}).flatMap(g => LETRAS.flatMap(l => (g[l] || []).map(n => [n, l]))));
   const letraAug = new Map(Object.values(T.aprimoramentos || {}).flatMap(g => LETRAS.flatMap(l => (g[l] || []).map(k => [k, l]))));
+  // Todos os aprimoramentos, com o nível de cada um. Os de augsSemTier estão no jogo, mas a fonte ainda não deu letra.
+  const nivelAug = new Map([...Object.entries(T.aprimoramentos || {}).flatMap(([g, o]) => Object.values(o).flat().map(k => [k, g])), ...Object.entries(T.augsSemTier || {}).flatMap(([g, l]) => l.map(k => [k, g]))]);
+  // Busca pelo nome, pelo efeito ("10 de ouro") ou pelo nível. Devolve [id, como achou], os do nome primeiro.
+  const semAcento = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 \n+]/g, '').replace(/\s+/g, ' ').trim(), TROCA = { gold: 'ouro', golds: 'ouro', ouros: 'ouro', moeda: 'ouro', moedas: 'ouro', dinheiro: 'ouro', silver: 'prata', prismatic: 'prismatico' }; let fichas = null;
+  function buscarAug(texto, nivel) {
+    fichas ||= [...nivelAug].map(([k, g]) => ({ k, g, n: semAcento(nomeAug(k)), e: ' ' + semAcento(textoAug(k)) })); const t = semAcento(texto).split(' ').map(p => TROCA[p] || p).join(' '), ps = t.split(' ').filter(p => p && !['de', 'da', 'do', 'recebe', 'tanto', 'que'].includes(p)), l = fichas.filter(f => !nivel || f.g === nivel);
+    if (!t) return nivel ? l.map(f => [f.k, 'nivel']) : []; if (!ps.length) return l.filter(f => f.n.startsWith(t)).map(f => [f.k, 'nome']);
+    const so = ps.map(p => ({ prata: 'prata', ouro: 'ouro', prismatico: 'prismatico' })[p]), por = (f, x) => x === 'e' ? ps.every((p, i) => /^\d+$/.test(p) && ps[i + 1] === 'ouro' ? f.e.includes(` ${p} de ouro`) : f.e.includes(' ' + p) || f.n.includes(p)) : ps.length === 1 && so[0] === f.g;
+    const grau = f => f.n.startsWith(t) ? 0 : f.n.includes(t) ? 1 : por(f, 'e') ? (ps.includes('ouro') && !/ recebe (mais )?\d+ de ouro/.test(f.e) ? 2.5 : 2) : por(f, 'g') ? 3 : 9;
+    return l.map(f => [f, grau(f)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].n.localeCompare(b[0].n)).map(([f, g]) => [f.k, g < 2 ? 'nome' : g < 3 ? 'efeito' : 'nivel']);
+  }
   const selo = l => l ? el('i', { class: 'selo t' + l, title: 'Tier ' + l }, l) : null;
   const receita = new Map(T.itens.map(i => [i.nome, i]));
   const dica = n => { const i = receita.get(n); return (i ? `${nomeItem(n)} = ${i.receita.map(nomeItem).join(' + ')}. ${i.efeito}` : nomeItem(n)) + (letras.get(n) ? ` (tier ${letras.get(n)})` : ''); };
@@ -172,5 +183,5 @@ window.Nucleo = (() => {
     tabuleiro(x.us, null, c), el('p', { class: 'nota nota-nv' }, x.meu ? 'Time alterado por você.' : x.sobra ? `O guia fecha o time com ${x.us.length} campeões. No nível ${x.n}, complete com a melhor peça que você tiver.` : x.final ? 'Time final, nas casas do guia consultado.' : x.casas ? 'Time deste nível é sugestão nossa. As casas são as do time final.' : x.nossa ? 'Time e posição deste nível são sugestão nossa.' : 'Campeões do guia. A posição é sugestão nossa.')]; };
   const FASES = { early: 'Early', mid: 'Mid', final: 'Final' };
   const AVISO = 'Guia TFT não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.';
-  return { LIBERA, chave, minha, lerMeus, itensDe, liberarDe, cartoesLiberar, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
+  return { nivelAug, buscarAug, LIBERA, chave, minha, lerMeus, itensDe, liberarDe, cartoesLiberar, liberar, quemLiberar, trava, comoLiberar, tanque, normais, vagas, comArtefato, trocas, nomeCondicao, LETRAS, RARIDADES, letras, letraAug, selo, comSelo, especiais, aprimoramentos, aug, nomeAug, textoAug, T, el, cor, porNome, nomeItem, nomeTrait, retrato, calcularTraits, tabuleiro, traits, item, icone, itens, porComponente, componentes, arte, iconeAug, icTrait, dica, splash, loja, niveis, porNivel, noNivel, mapa, plano, FASES, AVISO };
 })();

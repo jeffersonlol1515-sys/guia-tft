@@ -4,7 +4,7 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   const { selo, icone, nomeItem, letras, tanque, normais, LETRAS } = Nucleo, COMP = T.componentes, receita = new Map([...T.itens.map(i => [i.nome, i.receita]), ...Object.entries(window.TFT_ESPECIAIS?.receitas || {}).filter(([n, r]) => n.endsWith(' Emblem') && r.length === 2)]), ordem = l => 'SABCD'.indexOf(l || 'D');
   const porLetra = g => LETRAS.flatMap(l => T.tiers?.itens[g]?.[l] || []), GRUPOS = { componentes: ['Componentes', COMP], artefatos: ['Artefatos', porLetra('artefatos')], radiantes: ['Radiantes', porLetra('radiantes')], emblemas: ['Emblemas', porLetra('emblemas')], suporte: ['Suporte', (window.TFT_ESPECIAIS?.suporte || []).filter(n => window.TFT_ICONES?.itens[n])], prontos: ['Itens prontos', porLetra('completos')] };
   const radiante = n => 'Radiant ' + n, temRadiante = new Set(GRUPOS.radiantes[1]), PAPEL = { carry: 'Carregador principal', tank: 'Tanque principal', apoio: 'Também leva item' };
-  const raridade = new Map(Object.entries(T.aprimoramentos || {}).flatMap(([g, o]) => Object.values(o).flat().map(k => [k, g])));
+  const raridade = Nucleo.nivelAug;
   // augs: até 3 aprimoramentos escolhidos. tenho: peças soltas. postos: itens que já estão em um campeão, cada um ocupando uma das 3 vagas. passado: para desfazer.
   // Fica guardado por 2 horas, para não perder a partida se a janela fechar. O overlay não lê isso.
   // veio: por aprimoramento, o que apareceu (op) e o que a pessoa pegou (peg, pelos ids das linhas).
@@ -203,11 +203,18 @@ window.PecasApp = ({ T, Nucleo, el, band, claro, cor, limpo, rosto, retrato, opc
   // Aprimoramentos que a pessoa pegou: ela busca, escolhe e vê o tier de cada um nesta comp. Não muda o que o app sugere e não vai para o overlay.
   const notaAug = window.NotaAug({ T, Nucleo }), { nomeAug, textoAug, iconeAug } = Nucleo, imagem = k => el('img', { src: iconeAug(k), alt: '', loading: 'lazy' });
   function escolhidos(c) {
-    const q = el('input', { type: 'search', placeholder: 'Buscar o aprimoramento que você pegou', 'aria-label': 'Buscar o aprimoramento que você pegou', autocomplete: 'off' }), achou = el('div', { class: 'pa-achou' });
-    const por = k => { q.value = ''; fazer(() => augs.push(k)); }, lista = () => { const t = limpo(q.value).trim(); achou.replaceChildren(...(!t || augs.length > 2 ? [] : (l => l.length ? l.map(k => el('button', { title: textoAug(k), onclick: () => por(k) }, imagem(k), el('span', {}, el('b', {}, nomeAug(k)), el('small', {}, Nucleo.RARIDADES[raridade.get(k)])), letra(notaAug(c, k).letra))) : [el('p', { class: 'nota' }, 'Nenhum aprimoramento com esse nome.')])([...raridade.keys()].filter(k => !augs.includes(k) && limpo(nomeAug(k)).includes(t)).sort((a, b) => !limpo(nomeAug(a)).startsWith(t) - !limpo(nomeAug(b)).startsWith(t) || nomeAug(a).localeCompare(nomeAug(b))).slice(0, 8)))); };
-    q.addEventListener('input', lista); q.addEventListener('keydown', e => { if (e.key === 'Enter') achou.querySelector('button')?.click(); else if (e.key === 'Escape') { q.value = ''; lista(); } });
+    const q = el('input', { type: 'search', placeholder: 'Buscar por nome ou efeito, como 10 de ouro', 'aria-label': 'Buscar o aprimoramento que você pegou', autocomplete: 'off' }), achou = el('div', { class: 'pa-achou' });
+    // Acha pelo nome, pelo efeito ("10 de ouro") ou pelo nível, nos botões. Cada linha diz o que ele faz.
+    let nivel = ''; const niveis = el('div', { class: 'chips', role: 'group', 'aria-label': 'Nível do aprimoramento' }, Object.entries(Nucleo.RARIDADES).map(([g, n]) => el('button', { class: 'tab', 'data-v': g, onclick: () => { nivel = nivel === g ? '' : g; lista(); } }, n)));
+    const por = k => { q.value = ''; nivel = ''; fazer(() => augs.push(k)); }, linha = k => el('button', { title: textoAug(k), 'data-aug': k, onclick: () => por(k) }, imagem(k), el('span', {}, el('b', {}, nomeAug(k), el('em', {}, Nucleo.RARIDADES[raridade.get(k)])), el('small', {}, textoAug(k))), letra(notaAug(c, k).letra));
+    const lista = () => {
+      niveis.hidden = augs.length > 2; niveis.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === nivel)); achou.scrollTop = 0; if (augs.length > 2) return achou.replaceChildren();
+      const r = Nucleo.buscarAug(q.value, nivel).filter(([k]) => !augs.includes(k)), so = r.filter(x => x[1] !== 'nivel'), resto = r.filter(x => x[1] === 'nivel'), t = q.value.trim();
+      achou.replaceChildren(...(r.length ? [...so.map(([k]) => linha(k)), resto.length && so.length ? el('p', { class: 'nota' }, `Do nível ${Nucleo.RARIDADES[raridade.get(resto[0][0])]}`) : '', ...resto.map(([k]) => linha(k))] : t ? [el('p', { class: 'nota' }, 'Nenhum aprimoramento com esse nome ou efeito.')] : []));
+    };
+    q.addEventListener('input', lista); q.addEventListener('keydown', e => { if (e.key === 'Enter') achou.querySelector('button')?.click(); else if (e.key === 'Escape') { q.value = ''; nivel = ''; lista(); } });
     const meus = vivo(el('div', { class: 'pa-meus' }), () => { q.hidden = augs.length > 2; lista(); return [...augs.map(k => { const x = notaAug(c, k); return el('div', { class: 'pa-bloco' }, el('div', { class: 'pa-um', 'data-aug': k, title: textoAug(k) }, imagem(k), el('div', {}, el('b', {}, nomeAug(k)), el('small', {}, x.porque + (x.geral ? `. Tier geral ${x.geral}` : ''))), letra(x.letra), el('button', { class: 'pa-tira', 'aria-label': 'Tirar ' + nomeAug(k), title: 'Tirar', onclick: () => tiraAug(k) }, '×')), oQueVeio(c, k)); }), augs.length ? el('p', { class: 'nota' }, 'O tier nesta comp é sugestão nossa. O geral vem da fonte.') : null]; });
-    return el('div', { class: 'pa' }, meus, q, achou);
+    return el('div', { class: 'pa' }, meus, q, niveis, achou);
   }
   // Itens criados em outra comp, com a sugestão de quem fica com cada um. Some quando a pessoa confirma.
   function vieram(c) {
