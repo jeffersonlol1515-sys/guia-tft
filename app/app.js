@@ -165,7 +165,7 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q.focus(); q.select(); } });
 
   const paginas = { achar, pecas: pecas1.pagina, minhas, diario }, luzes1 = { pecas: '#d6421c #ffb52e #2f6bff', achar: '#1a6fe0 #b23cff #ffb52e', minhas: '#c81e5c #ffb07a #7a35ff', diario: '#1a5fe0 #19d3b0 #e89a2a' };
-  if (WEB) return { web: true, nomes, botoes, resumo, salvarTime, nav, paginas, luzes: luzes1 };
+  if (WEB) return { web: true, nomes, botoes, resumo, especiais: c => pecas1.especiaisJa(c), salvarTime, nav, paginas, luzes: luzes1 };
   const lado = v => { document.body.classList.toggle('semdoca', !v); $('lado').textContent = v ? 'Esconder painel' : 'Mostrar painel'; $('lado').setAttribute('aria-expanded', v); guardar('doca', v); };
   $('lado').onclick = () => lado(document.body.classList.contains('semdoca')); lado(ler('doca', true));
   // Atualização automática: as telas novas entram sozinhas, nunca com o overlay na tela nem no meio de um clique ou de um texto.
@@ -182,5 +182,5 @@ window.AppGuia = ({ T, Nucleo, el, band, claro, cor, slug, limpo, guardar, ler, 
   J?.aoEstadoApp(s => { const antes = S; S = { ...S, ...s }; try { localStorage.setItem('o-icone', String(S.icone !== false)); } catch {} if (S.comp && S.comp !== antes.comp) { pecas1.seguir(S.comp); if (location.hash === '#pecas') desenhar(); } doca(); situacao(); if (location.hash === '#jogo' && ['visivel', 'modo', 'comp'].some(k => antes[k] !== S[k])) desenhar(); });
   situacao();
   if (S.telas) { const vistas = ler('telas', 0); if (vistas && vistas < S.telas) avisar('App atualizado.'); guardar('telas', S.telas); }
-  return { site: J?.site || '', nomes, botoes, resumo, salvarTime, nav, paginas: { ...paginas, inicio, jogo, novidades, ajustes }, luzes: { ...luzes1, jogo: '#0a8f8a #2fd06a #1a8fe0', novidades: '#6f35ff #ff8a2b #ff3fa4', ajustes: '#3a3f8a #00a9b8 #6a45e8' } };
+  return { site: J?.site || '', nomes, botoes, resumo, especiais: c => pecas1.especiaisJa(c), salvarTime, nav, paginas: { ...paginas, inicio, jogo, novidades, ajustes }, luzes: { ...luzes1, jogo: '#0a8f8a #2fd06a #1a8fe0', novidades: '#6f35ff #ff8a2b #ff3fa4', ajustes: '#3a3f8a #00a9b8 #6a45e8' } };
 };

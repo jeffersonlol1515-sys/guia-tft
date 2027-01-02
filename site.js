@@ -74,7 +74,7 @@ function comps(id) {
   return [el('section', { class: 'band heroi', style: '--s:' + artes(c) }, voltar(volta), el('h1', {}, selo(c.tier), c.nome), el('p', {}, `${c.estilo}. ${c.resumo}`), el('div', { class: 'botoes' },
       el('button', { class: 'marcar', id: 'marcar', onclick: e => copiar(c.codigo, e.currentTarget, ajuda, 'Código copiado') }, 'Marcar na loja'),
       el('button', { class: 'acao', onclick: () => { salvar(daComp(c, us, nivel1.final)); location.hash = 'montador'; } }, 'Abrir no planejador'), ...(extra?.botoes(c) || []))),
-    ...(Nucleo.liberar(c).length ? [band(el('h2', {}, 'Campeões para liberar'), Nucleo.quemLiberar(c))] : []),
+    ...(Nucleo.liberar(c).length || extra?.especiais ? [band(el('div', { class: 'p-alto' }, Nucleo.liberar(c).length ? el('div', {}, el('h2', {}, 'Campeões para liberar'), Nucleo.quemLiberar(c)) : null, extra?.especiais?.(c)))] : []),
     ...(extra?.resumo?.(c) || []),
     ...(c.condicao ? [claro(el('div', { class: 'muda' }, c.condicao.aprimoramento ? el('img', { src: Nucleo.iconeAug(c.condicao.aprimoramento), alt: '' }) : null, el('div', {}, el('h2', {}, c.condicao.aprimoramento ? `Jogue só com o aprimoramento “${Nucleo.nomeCondicao(c)}”` : 'Jogue só se tiver ' + Nucleo.nomeCondicao(c)), el('p', {}, c.condicao.aprimoramento ? Nucleo.textoAug(c.condicao.aprimoramento) : ''), c.condicao.aprimoramento ? el('p', { class: 'nota' }, 'O tabuleiro e os itens abaixo já são os da comp com esse aprimoramento.') : null)))] : []),
     ...(irmas.length > 1 ? [band(el('h2', {}, 'Variações desta comp'), el('nav', { class: 'vizinhas' }, irmas.map(x => el('a', { href: '#comps-' + x.id, ...(x === c ? { 'aria-current': 'page' } : {}) }, selo(x.tier), ' ' + x.nome)))) ] : []),
